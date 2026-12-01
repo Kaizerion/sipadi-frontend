@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pendaftaran Kemitraan HRD - SIPADI Disnaker Kab. Malang</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Vue 3 CDN -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+      body { font-family: 'Inter', sans-serif; }
+      [v-cloak] { display: none !important; }
+
+      /* Focus Ring Accessibility Rule (WCAG 2.1 Level AAA) */
+      *:focus-visible {
+          outline: 3px solid #0284c7 !important;
+          outline-offset: 2px !important;
+      }
+
+      /* High Contrast Mode */
+      body.high-contrast,
+      body.high-contrast * {
+          background-color: #000000 !important;
+          color: #fde047 !important;
+          border-color: #fde047 !important;
+          box-shadow: none !important;
+          text-shadow: none !important;
+      }
+      body.high-contrast button,
+      body.high-contrast input,
+      body.high-contrast select,
+      body.high-contrast textarea {
+          border: 2px solid #fde047 !important;
+          background-color: #000000 !important;
+          color: #fde047 !important;
+      }
+      body.high-contrast .progress-bar-bg { background-color: #333 !important; }
+      body.high-contrast .progress-bar-fill { background-color: #fde047 !important; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen antialiased">
+
+<div id="app" v-cloak class="max-w-4xl mx-auto px-4 py-8">
+
+    <!-- ARIA Live Announcement -->
+    <div aria-live="polite" class="sr-only">{{ ariaAnnouncement }}</div>
+
+    <!-- Accessibility Bar Top Header -->
+    <div class="mb-4 flex justify-between items-center bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
+        <div class="text-xs font-bold text-slate-600 flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-blue-600 animate-pulse"></span>
+            Modul Pendaftaran Perusahaan (HRD)
+        </div>
+        <div class="flex items-center gap-2">
+            <button type="button" @click="toggleVoice"
+                    :class="isVoiceActive ? 'bg-emerald-600 text-white border-emerald-600 ring-2 ring-emerald-300' : 'bg-slate-100 text-slate-800 border border-slate-300 hover:bg-slate-200'"
+                    class="px-3 py-1.5 text-xs font-bold rounded-lg transition flex items-center gap-1"
+                    aria-label="Tombol Suara Voice Reader">
+                <span>🔊 Voice</span>
+                <span>{{ isVoiceActive ? 'ON' : 'OFF' }}</span>
+            </button>
+            <button type="button" @click="toggleHighContrast"
+                    class="px-3 py-1.5 text-xs bg-slate-900 text-yellow-400 rounded-lg font-bold hover:bg-black transition border border-yellow-400"
+                    aria-label="Tombol Saklar Kontras Tinggi">
+                👁️ Kontras
+            </button>
+        </div>
+    </div>
+
+    <!-- Header Portal -->
+    <header class="mb-8 text-center bg-white p-6 rounded-2xl shadow-sm border border-slate-200 relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-32 h-32 bg-blue-500 rounded-full blur-3xl opacity-10"></div>
+        <div class="flex items-center justify-center gap-3 mb-2 relative z-10">
+            <div class="w-10 h-10 rounded-xl bg-blue-800 flex items-center justify-center text-yellow-400 text-xl font-bold shadow-md">
+                <i class="fa-solid fa-building-user" aria-hidden="true"></i>
+            </div>
+            <div class="text-left">
+                <h1 class="text-xl font-black text-slate-900 leading-tight">REGISTRASI KEMITRAAN HRD</h1>
+                <p class="text-[10px] text-blue-700 font-black tracking-widest uppercase">SIPADI Disnaker Kab. Malang</p>
+            </div>
+        </div>
+        <p class="text-sm text-slate-600 mt-2 relative z-10 font-medium">Buka akses rekrutmen inklusif dan laporkan pemenuhan kuota pekerja disabilitas perusahaan Anda.</p>
+    </header>
+
+    <!-- Alert Error Validasi -->
+    <div v-if="validationError" class="mb-6 p-4 bg-red-50 border border-red-300 text-red-800 rounded-xl text-xs font-bold flex items-center justify-between shadow-sm transform transition-all">
+        <div class="flex items-center gap-2">
+            <i class="fa-solid fa-triangle-exclamation text-base"></i>
+            <span>{{ validationError }}</span>
+        </div>
+        <button @click="validationError = ''" class="text-red-600 font-black text-lg hover:scale-110 transition">✕</button>
+    </div>
+
+    <!-- Progress Indicator Step -->
+    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 mb-6">
+        <div class="flex justify-between items-center relative">
+            <div class="absolute top-1/2 left-0 right-0 h-1 bg-slate-200 progress-bar-bg -z-0 transform -translate-y-1/2"></div>
+            <div class="absolute top-1/2 left-0 h-1 bg-blue-600 progress-bar-fill transition-all duration-500 -z-0 transform -translate-y-1/2"
+                 :style="{ width: ((currentStep - 1) / (steps.length - 1)) * 100 + '%' }"></div>
+            <div v-for="(step, index) in steps" :key="index" class="relative z-10 flex flex-col items-center"
+                 :aria-label="'Langkah ' + (index + 1) + ': ' + step.title">
+                <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-black bg-white border-2 transition-all duration-300 shadow-sm"
+                     :class="{
+                         'border-blue-700 bg-blue-700 text-white scale-110': currentStep === index + 1,
+                         'border-emerald-500 bg-emerald-500 text-white': currentStep > index + 1,
+                         'border-slate-300 text-slate-400': currentStep < index + 1
+                     }">
+                    <i v-if="currentStep > index + 1" class="fa-solid fa-check"></i>
+                    <span v-else>{{ index + 1 }}</span>
+                </div>
+                <span class="text-[11px] mt-2 font-bold hidden sm:block transition-colors"
+                      :class="currentStep === index + 1 ? 'text-blue-800' : 'text-slate-500'">
+                    {{ step.title }}
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Form Main Card -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden relative">
+
+        <!-- Latar Ornamen Halus -->
+        <div class="absolute top-0 right-0 p-8 opacity-5 pointer-events-none">
+            <i class="fa-solid fa-city text-9xl"></i>
+        </div>
+
+        <!-- STEP 1: INFORMASI DASAR PERUSAHAAN -->
+        <div v-if="currentStep === 1" class="p-6 md:p-8 space-y-6 relative z-10">
+            <div class="border-b pb-4 border-slate-100">
+                <h2 class="text-lg font-black text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-building text-blue-700"></i> Langkah 1: Informasi Dasar Perusahaan
+                </h2>
+                <p class="text-xs text-slate-500 font-medium mt-1">Lengkapi profil korporat untuk mempermudah pelamar mengenali identitas perusahaan Anda.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <!-- Nama Perusahaan -->
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Nama Resmi Perusahaan <span class="text-red-500">*</span></label>
+                    <input type="text" v-model="formData.companyName" placeholder="Contoh: PT. Inovasi Teknologi Mandiri"
+                           class="w-full px-4 py-3 text-sm font-semibold border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none transition-shadow bg-slate-50 focus:bg-white">
+                </div>
+
+                <!-- Bidang Industri -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Bidang Industri <span class="text-red-500">*</span></label>
+                    <select v-model="formData.industry" class="w-full px-4 py-3 text-sm font-semibold border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none transition-shadow bg-slate-50 focus:bg-white">
+                        <option value="">-- Pilih Sektor Industri --</option>
+                        <option value="Teknologi & Informasi">Teknologi & Informasi (IT)</option>
+                        <option value="Manufaktur & Pabrik">Manufaktur & Pabrik</option>
+                        <option value="Perbankan & Keuangan">Perbankan & Keuangan</option>
+                        <option value="Kesehatan & Medis">Kesehatan & Medis</option>
+                        <option value="Retail & Perdagangan">Retail & Perdagangan Dagang</option>
+                        <option value="Pariwisata & Perhotelan">Pariwisata & Perhotelan</option>
+                        <option value="Lainnya">Sektor Lainnya</option>
+                    </select>
+                </div>
+
+                <!-- Ukuran Perusahaan -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Total Jumlah Karyawan <span class="text-red-500">*</span></label>
+                    <div class="relative">
+                        <input type="number" v-model.number="formData.employeeCount" min="1" placeholder="Misal: 150"
+                               class="w-full px-4 py-3 text-sm font-semibold border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none transition-shadow bg-slate-50 focus:bg-white pr-16">
+                        <span class="absolute right-4 top-1/2 transform -translate-y-1/2 text-xs font-bold text-slate-400">Orang</span>
+                    </div>
+                </div>
+
+                <!-- Profil Singkat -->
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Profil Singkat / Visi Misi</label>
+                    <textarea v-model="formData.companyProfile" rows="3" placeholder="Tuliskan deskripsi singkat mengenai budaya kerja dan fokus perusahaan Anda..."
+                              class="w-full px-4 py-3 text-sm font-semibold border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none transition-shadow bg-slate-50 focus:bg-white"></textarea>
+                </div>
+
+                <!-- Alamat Kantor -->
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Alamat Kantor (Di Kabupaten Malang) <span class="text-red-500">*</span></label>
+                    <textarea v-model="formData.address" rows="2" placeholder="Alamat lengkap, Kecamatan, Kode Pos..."
+                              class="w-full px-4 py-3 text-sm font-semibold border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none transition-shadow bg-slate-50 focus:bg-white"></textarea>
+                </div>
+
+                <!-- Situs Web -->
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Media Digital / Situs Web Resmi</label>
+                    <div class="flex items-center">
+                        <span class="bg-slate-100 border border-slate-300 border-r-0 px-4 py-3 rounded-l-xl text-sm font-bold text-slate-500">https://</span>
+                        <input type="text" v-model="formData.website" placeholder="www.perusahaananda.com"
+                               class="w-full px-4 py-3 text-sm font-semibold border border-slate-300 rounded-r-xl focus:ring-2 focus:ring-blue-500 focus:outline-none transition-shadow bg-slate-50 focus:bg-white">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- STEP 2: DOKUMEN LEGALITAS -->
+        <div v-else-if="currentStep === 2" class="p-6 md:p-8 space-y-6 relative z-10">
+            <div class="border-b pb-4 border-slate-100">
+                <h2 class="text-lg font-black text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-file-shield text-blue-700"></i> Langkah 2: Legalitas Pemerintahan
+                </h2>
+                <p class="text-xs text-slate-500 font-medium mt-1">Data Nomor Induk Berusaha (NIB) dan NPWP akan digunakan untuk mencocokkan kewajiban amanat UU No. 8/2016.</p>
+            </div>
+
+            <div class="p-4 bg-amber-50 border border-amber-200 rounded-xl flex gap-3">
+                <i class="fa-solid fa-circle-info text-amber-600 mt-0.5"></i>
+                <p class="text-xs text-amber-900 font-medium leading-relaxed">Pemerintah Kabupaten Malang mewajibkan seluruh perusahaan untuk memiliki izin usaha yang valid guna mencegah rekrutmen fiktif yang merugikan penyandang disabilitas.</p>
+            </div>
+
+            <div class="space-y-5">
+                <!-- NIB -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Nomor Induk Berusaha (NIB) <span class="text-red-500">*</span></label>
+                    <input type="text" v-model="formData.nib" @input="formatNumberOnly('nib', 13)" placeholder="Masukkan 13 Digit NIB"
+                           class="w-full px-4 py-3 text-sm font-mono font-bold tracking-widest border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none transition-shadow bg-slate-50 focus:bg-white">
+                    <p class="text-[10px] text-slate-500 mt-1 font-semibold">Gunakan NIB berbasis OSS (Online Single Submission).</p>
+                </div>
+
+                <!-- NPWP -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">NPWP Perusahaan <span class="text-red-500">*</span></label>
+                    <input type="text" v-model="formData.npwp" @input="formatNumberOnly('npwp', 16)" placeholder="Masukkan 15 atau 16 Digit NPWP"
+                           class="w-full px-4 py-3 text-sm font-mono font-bold tracking-widest border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none transition-shadow bg-slate-50 focus:bg-white">
+                </div>
+
+                <!-- Upload Dokumen -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Unggah Salinan NIB / Akta Pendirian</label>
+                    <div class="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center hover:bg-slate-50 transition cursor-pointer" @click="$refs.legalDoc.click()">
+                        <div v-if="!formData.documentName">
+                            <div class="w-12 h-12 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mx-auto mb-3 text-xl">
+                                <i class="fa-solid fa-cloud-arrow-up"></i>
+                            </div>
+                            <p class="text-sm font-bold text-blue-700">Klik untuk mengunggah dokumen</p>
+                            <p class="text-[10px] text-slate-500 mt-1 font-semibold">Format PDF / JPG / PNG (Maks 5MB)</p>
+                        </div>
+                        <div v-else class="flex flex-col items-center">
+                            <i class="fa-solid fa-file-pdf text-4xl text-red-500 mb-2"></i>
+                            <p class="text-sm font-bold text-emerald-700"><i class="fa-solid fa-check-circle"></i> Dokumen Terlampir</p>
+                            <p class="text-xs text-slate-600 font-mono mt-1">{{ formData.documentName }}</p>
+                            <button type="button" @click.stop="removeDocument" class="mt-3 text-[10px] bg-slate-200 hover:bg-red-100 hover:text-red-700 text-slate-600 font-bold px-3 py-1.5 rounded-lg transition">Hapus & Ganti</button>
+                        </div>
+                        <input type="file" ref="legalDoc" @change="handleDocumentUpload" class="hidden" accept=".pdf,image/png,image/jpeg">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- STEP 3: KONTAK PENANGGUNG JAWAB (PIC) -->
+        <div v-if="currentStep === 3" class="p-6 md:p-8 space-y-6 relative z-10">
+            <div class="border-b pb-4 border-slate-100">
+                <h2 class="text-lg font-black text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-user-tie text-blue-700"></i> Langkah 3: Kontak PIC / Pengelola HRD
+                </h2>
+                <p class="text-xs text-slate-500 font-medium mt-1">Data petugas rekrutmen yang akan dihubungi oleh Admin Disnaker dan yang akan masuk ke portal.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <!-- Nama PIC -->
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Nama Lengkap Penanggung Jawab <span class="text-red-500">*</span></label>
+                    <input type="text" v-model="formData.picName" placeholder="Contoh: Rina Melati, S.Psi"
+                           class="w-full px-4 py-3 text-sm font-semibold border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none transition-shadow bg-slate-50 focus:bg-white">
+                </div>
+
+                <!-- Jabatan -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Posisi / Jabatan <span class="text-red-500">*</span></label>
+                    <input type="text" v-model="formData.picPosition" placeholder="Contoh: HR Manager"
+                           class="w-full px-4 py-3 text-sm font-semibold border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none transition-shadow bg-slate-50 focus:bg-white">
+                </div>
+
+                <!-- Nomor Kontak -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Nomor HP / WhatsApp Aktif <span class="text-red-500">*</span></label>
+                    <input type="tel" v-model="formData.picPhone" placeholder="0812xxxxxxxx"
+                           class="w-full px-4 py-3 text-sm font-semibold border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none transition-shadow bg-slate-50 focus:bg-white">
+                </div>
+
+                <!-- Email Login -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Alamat Email Resmi Perusahaan <span class="text-red-500">*</span></label>
+                    <input type="email" v-model="formData.picEmail" placeholder="hrd@perusahaan.com"
+                           class="w-full px-4 py-3 text-sm font-semibold border border-blue-300 bg-blue-50 rounded-xl focus:ring-2 focus:ring-blue-600 focus:outline-none transition-shadow">
+                </div>
+
+                <!-- Kata Sandi Akun HRD -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Kata Sandi Akun HRD <span class="text-red-500">*</span></label>
+                    <input type="password" v-model="formData.picPassword" placeholder="Minimal 8 karakter"
+                           class="w-full px-4 py-3 text-sm font-semibold border border-blue-300 bg-blue-50 rounded-xl focus:ring-2 focus:ring-blue-600 focus:outline-none transition-shadow">
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer Navigation Buttons -->
+        <div class="px-6 py-5 bg-slate-50 border-t border-slate-200 flex flex-wrap gap-3 justify-between items-center relative z-10">
+            <button type="button" @click="prevStep" :disabled="currentStep === 1"
+                    class="px-5 py-2.5 text-xs font-bold text-slate-600 bg-white border border-slate-300 rounded-xl hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-sm">
+                <i class="fa-solid fa-arrow-left mr-1.5"></i> Sebelumnya
+            </button>
+
+            <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
+                <!-- Cancel Link -->
+                <a href="Sipadi.html#login" class="text-xs font-bold text-slate-500 hover:text-slate-800 underline px-2 transition">Batal</a>
+
+                <button v-if="currentStep < steps.length" type="button" @click="nextStep"
+                        class="px-6 py-2.5 text-xs font-black text-white bg-blue-700 rounded-xl hover:bg-blue-800 shadow-md transition hover:-translate-y-0.5">
+                    Selanjutnya <i class="fa-solid fa-arrow-right ml-1.5"></i>
+                </button>
+
+                <button v-else type="button" @click="submitRegistration" :disabled="isSubmitting"
+                        class="px-6 py-2.5 text-xs font-black text-white bg-emerald-600 rounded-xl hover:bg-emerald-700 shadow-lg transition hover:-translate-y-0.5 flex items-center gap-2 disabled:opacity-70">
+                    <i class="fa-solid fa-paper-plane"></i> {{ isSubmitting ? 'Mengirim...' : 'Kirim Pendaftaran' }}
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Preview Data Hasil Registrasi & Integrasi ke Admin -->
+    <div v-if="showResultModal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 transition-opacity">
+        <div class="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl border border-slate-200 text-center relative overflow-hidden">
+            <!-- Dekorasi Atas -->
+            <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-emerald-400 to-blue-500"></div>
+
+            <div class="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-4xl mx-auto mb-5 shadow-inner">
+                <i class="fa-solid fa-check-double"></i>
+            </div>
+
+            <h3 class="text-2xl font-black text-slate-900 leading-tight mb-2">Pendaftaran Terkirim!</h3>
+            <p class="text-sm text-slate-600 font-medium leading-relaxed mb-6">
+                Data kemitraan <span class="font-bold text-slate-900">{{ formData.companyName }}</span> telah berhasil tersimpan ke basis data SIPADI.
+            </p>
+
+            <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 text-left mb-6">
+                <p class="text-[11px] font-bold text-blue-900 flex items-start gap-2">
+                    <i class="fa-solid fa-circle-info mt-0.5"></i>
+                    Informasi Integrasi Sistem: Akun HRD dan profil perusahaan Anda telah tercatat di database PostgreSQL SIPADI dan dapat dipantau oleh Admin Disnaker.
+                </p>
+            </div>
+
+            <button @click="finishAndRedirect" class="w-full px-5 py-3.5 text-sm font-black text-white bg-slate-900 rounded-xl hover:bg-slate-800 shadow-xl transition hover:-translate-y-1">
+                Kembali ke Halaman Login
+            </button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const { createApp, ref, reactive, onMounted, onUnmounted } = Vue;
+    const getApiBaseUrl = () => {
+        const host = window.location.hostname;
+
+        // Lingkungan lokal (development / pengujian di browser)
+        if (!host || host === "localhost" || host === "127.0.0.1") {
+          return "https://sipadi-backend.vercel.app/api/v1";
+        }
+
+        // Lingkungan produksi di domain sipadi-malang.id
+        return `https://sipadi-backend.vercel.app/api/v1`;
+      };
+
+      const API_BASE_URL = getApiBaseUrl();
+
+    createApp({
+        setup() {
+            const currentStep = ref(1);
+            const showResultModal = ref(false);
+            const isSubmitting = ref(false);
+            const validationError = ref('');
+            const isHighContrast = ref(false);
+            const isVoiceActive = ref(false);
+            const ariaAnnouncement = ref('');
+
+            const steps = [
+                { title: 'Info Perusahaan' },
+                { title: 'Dokumen Legalitas' },
+                { title: 'Kontak PIC HRD' }
+            ];
+
+            const formData = reactive({
+                companyName: '',
+                industry: '',
+                employeeCount: null,
+                companyProfile: '',
+                address: '',
+                website: '',
+                nib: '',
+                npwp: '',
+                documentName: '',
+                picName: '',
+                picPosition: '',
+                picEmail: '',
+                picPassword: '',
+                picPhone: ''
+            });
+
+            // TTS Audio Helper
+            const speak = (text) => {
+                if (!isVoiceActive.value || !('speechSynthesis' in window)) return;
+                window.speechSynthesis.cancel();
+                if (!text || !text.trim()) return;
+                const utterance = new SpeechSynthesisUtterance(text.trim());
+                utterance.lang = 'id-ID';
+                utterance.rate = 0.95;
+                window.speechSynthesis.speak(utterance);
+            };
+
+            const toggleHighContrast = () => {
+                isHighContrast.value = !isHighContrast.value;
+                document.body.classList.toggle('high-contrast', isHighContrast.value);
+                ariaAnnouncement.value = isHighContrast.value ? 'Mode kontras tinggi aktif' : 'Mode kontras tinggi nonaktif';
+                speak(ariaAnnouncement.value);
+            };
+
+            const toggleVoice = () => {
+                isVoiceActive.value = !isVoiceActive.value;
+                ariaAnnouncement.value = isVoiceActive.value ? 'Voice Reader aktif. Arahkan kursor ke elemen manapun untuk mendengarkan.' : 'Voice Reader nonaktif.';
+                speak(ariaAnnouncement.value);
+            };
+
+            // Form Step Guard & Validation
+            const validateStep = (step) => {
+                validationError.value = '';
+                if (step === 1) {
+                    if (!formData.companyName.trim()) return 'Nama perusahaan wajib diisi.';
+                    if (!formData.industry) return 'Pilih bidang industri perusahaan.';
+                    if (!formData.employeeCount || formData.employeeCount < 1) return 'Masukkan estimasi jumlah karyawan.';
+                    if (!formData.address.trim()) return 'Alamat kantor wajib diisi.';
+                }
+                if (step === 2) {
+                    if (!formData.nib || formData.nib.length < 13) return 'NIB wajib diisi minimal 13 digit angka.';
+                    if (!formData.npwp || formData.npwp.length < 15) return 'NPWP wajib diisi minimal 15 digit angka.';
+                }
+                if (step === 3) {
+                    if (!formData.picName.trim()) return 'Nama PIC HRD wajib diisi.';
+                    if (!formData.picPosition.trim()) return 'Jabatan PIC wajib diisi.';
+                    if (!formData.picPhone.trim()) return 'Nomor kontak PIC wajib diisi.';
+                    if (!formData.picEmail.trim() || !formData.picEmail.includes('@')) return 'Email resmi perusahaan wajib diisi dengan benar.';
+                    if (!formData.picPassword || formData.picPassword.length < 8) return 'Kata sandi akun HRD minimal 8 karakter.';
+                }
+                return null;
+            };
+
+            const formatNumberOnly = (field, maxLength) => {
+                formData[field] = formData[field].replace(/\D/g, '').slice(0, maxLength);
+            };
+
+            const nextStep = () => {
+                const err = validateStep(currentStep.value);
+                if (err) {
+                    validationError.value = err;
+                    speak(err);
+                    return;
+                }
+                if (currentStep.value < steps.length) {
+                    currentStep.value++;
+                    speak(`Langkah ${currentStep.value}: ${steps[currentStep.value - 1].title}`);
+                }
+            };
+
+            const prevStep = () => {
+                validationError.value = '';
+                if (currentStep.value > 1) {
+                    currentStep.value--;
+                }
+            };
+
+            const handleDocumentUpload = (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    if (file.size > 5 * 1024 * 1024) {
+                        validationError.value = 'Ukuran dokumen melebihi batas maksimal 5MB.';
+                        return;
+                    }
+                    formData.documentName = file.name;
+                    validationError.value = '';
+                }
+            };
+
+            const removeDocument = () => {
+                formData.documentName = '';
+            };
+
+            const submitRegistration = async () => {
+                const err = validateStep(3);
+                if (err) {
+                    validationError.value = err;
+                    return;
+                }
+
+                isSubmitting.value = true;
+                validationError.value = '';
+
+                try {
+                    const response = await fetch(`${API_BASE_URL}/auth/register`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            fullName: formData.picName.trim(),
+                            email: formData.picEmail.trim(),
+                            password: formData.picPassword,
+                            role: "HRD",
+                            companyName: formData.companyName.trim(),
+                            nib: formData.nib.trim(),
+                            sector: formData.industry,
+                            city: "Kabupaten Malang",
+                            phone: formData.picPhone.trim(),
+                            address: formData.address.trim(),
+                            website: formData.website.trim(),
+                            npwp: formData.npwp.trim(),
+                            employeeCount: Number(formData.employeeCount),
+                            totalEmployees: Number(formData.employeeCount),
+                            picPosition: formData.picPosition.trim(),
+                            companyProfile: formData.companyProfile.trim(),
+                        }),
+                    });
+
+                    const result = await response.json();
+
+                    if (!response.ok || !result.success) {
+                        validationError.value = result.message || "Registrasi kemitraan HRD gagal.";
+                        isSubmitting.value = false;
+                        return;
+                    }
+
+                    if (result.data?.token) {
+                        localStorage.setItem("sipadi_token", result.data.token);
+                    }
+
+                    isSubmitting.value = false;
+                    speak("Pendaftaran berhasil dikirim ke basis data SIPADI.");
+                    showResultModal.value = true;
+                } catch (error) {
+                    console.error("Register HRD Error:", error);
+                    validationError.value = "Tidak dapat terhubung ke server backend SIPADI.";
+                    isSubmitting.value = false;
+                }
+            };
+
+            const finishAndRedirect = () => {
+                window.location.href = 'Sipadi.html#login';
+            };
+
+            onMounted(() => {
+                let lastHoveredText = '';
+                let hoverTimer = null;
+
+                document.addEventListener('mouseover', (e) => {
+                    if (!isVoiceActive.value) return;
+
+                    const target = e.target.closest(
+                        'h1, h2, h3, h4, h5, h6, p, label, button, a, input, select, textarea, span, li, [aria-label]'
+                    );
+
+                    if (!target) return;
+
+                    let textToSpeak = '';
+
+                    if (target.getAttribute('aria-label')) {
+                        textToSpeak = target.getAttribute('aria-label');
+                    } else if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {
+                        const placeholder = target.getAttribute('placeholder');
+                        const val = target.value;
+
+                        let labelText = '';
+                        const labelEl = target.closest('div')?.querySelector('label');
+                        if(labelEl) labelText = labelEl.innerText;
+
+                        if (val && val.trim()) {
+                            textToSpeak = (labelText ? labelText + ': ' : '') + val;
+                        } else if (placeholder) {
+                            textToSpeak = (labelText ? labelText + '. ' : '') + 'Isian: ' + placeholder;
+                        } else if (labelText) {
+                            textToSpeak = labelText;
+                        }
+                    } else if (target.tagName === 'SELECT') {
+                        const labelEl = target.closest('div')?.querySelector('label');
+                        const labelText = labelEl ? labelEl.innerText : '';
+                        const selectedOpt = target.options[target.selectedIndex];
+                        const optText = selectedOpt && selectedOpt.value !== "" ? selectedOpt.text : 'Pilih opsi';
+                        textToSpeak = (labelText ? labelText + ': ' : '') + optText;
+                    } else {
+                        textToSpeak = target.innerText || target.textContent;
+                    }
+
+                    if (!textToSpeak) return;
+
+                    const cleanedText = textToSpeak.replace(/\s+/g, ' ').replace(/\*/g, '').trim();
+
+                    if (cleanedText && cleanedText !== lastHoveredText && cleanedText.length < 250) {
+                        clearTimeout(hoverTimer);
+                        hoverTimer = setTimeout(() => {
+                            lastHoveredText = cleanedText;
+                            speak(cleanedText);
+                        }, 150);
+                    }
+                });
+            });
+
+            return {
+                currentStep,
+                showResultModal,
+                isSubmitting,
+                validationError,
+                isHighContrast,
+                isVoiceActive,
+                ariaAnnouncement,
+                steps,
+                formData,
+                toggleHighContrast,
+                toggleVoice,
+                nextStep,
+                prevStep,
+                formatNumberOnly,
+                handleDocumentUpload,
+                removeDocument,
+                submitRegistration,
+                finishAndRedirect
+            };
+        }
+    }).mount('#app');
+</script>
+</body>
+</html>

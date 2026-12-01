@@ -1,0 +1,2379 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SIPADI Control Center - Admin Disnaker & Super Admin</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Vue 3 Production CDN -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+
+    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Font Awesome Icons -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+
+    <style>
+      body {
+        font-family: "Plus Jakarta Sans", sans-serif;
+        background-color: #f8fafc;
+        color: #0f172a;
+      }
+      .font-mono {
+        font-family: "JetBrains Mono", monospace;
+      }
+
+      /* High-Contrast Keyboard Focus Indicator (WCAG AA) */
+      *:focus-visible {
+        outline: 3px solid #eab308 !important;
+        outline-offset: 2px !important;
+      }
+
+      /* Custom Smooth Scrollbar */
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 9999px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+      }
+
+      @keyframes modalFadeIn {
+        from {
+          opacity: 0;
+          transform: scale(0.96) translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1) translateY(0);
+        }
+      }
+      .animate-modal {
+        animation: modalFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+    </style>
+  </head>
+  <body class="antialiased selection:bg-yellow-300 selection:text-slate-900">
+    <div id="app" class="min-h-screen flex bg-slate-50">
+      <!-- Skip to Main Content -->
+      <a
+        href="#main-content"
+        class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-yellow-400 focus:text-slate-900 focus:px-4 focus:py-2 focus:font-bold focus:rounded-md"
+      >
+        Langsung ke Konten Utama
+      </a>
+
+      <!-- Toast Notification Banner -->
+      <div
+        v-if="toast.show"
+        role="status"
+        aria-live="polite"
+        class="fixed bottom-6 right-6 z-50 max-w-md bg-slate-900/95 backdrop-blur-md text-white px-5 py-4 rounded-2xl shadow-2xl border border-slate-700/80 border-l-4 flex items-center space-x-3.5 transition-all duration-300 animate-modal"
+        :class="{
+          'border-l-emerald-400': toast.type === 'success',
+          'border-l-rose-400': toast.type === 'error',
+          'border-l-amber-400': toast.type === 'warning',
+          'border-l-sky-400': toast.type === 'info'
+        }"
+      >
+        <div
+          class="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
+          :class="{
+            'bg-emerald-500/20 text-emerald-400': toast.type === 'success',
+            'bg-rose-500/20 text-rose-400': toast.type === 'error',
+            'bg-amber-500/20 text-amber-400': toast.type === 'warning',
+            'bg-sky-500/20 text-sky-400': toast.type === 'info'
+          }"
+        >
+          <i
+            class="fa-solid text-base"
+            :class="{
+              'fa-circle-check': toast.type === 'success',
+              'fa-circle-exclamation': toast.type === 'error',
+              'fa-triangle-exclamation': toast.type === 'warning',
+              'fa-circle-info': toast.type === 'info'
+            }"
+            aria-hidden="true"
+          ></i>
+        </div>
+        <div class="text-xs sm:text-sm font-medium leading-snug flex-1">{{ toast.message }}</div>
+        <button
+          @click="toast.show = false"
+          aria-label="Tutup notifikasi"
+          class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/10 transition"
+        >
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Mobile Sidebar Backdrop -->
+      <div
+        v-if="isLoggedIn && isSidebarOpen"
+        @click="isSidebarOpen = false"
+        class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-30 md:hidden transition-opacity"
+      ></div>
+
+      <!-- SIDEBAR LEFT NAVIGATION (Hanya saat sudah Login) -->
+      <aside
+        v-if="isLoggedIn"
+        :class="isSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'"
+        class="fixed md:sticky top-0 left-0 z-40 h-screen w-72 bg-slate-900 text-white flex flex-col justify-between transition-transform duration-300 ease-in-out border-r border-slate-800 shrink-0 shadow-2xl"
+      >
+        <div class="p-5 overflow-y-auto flex-1">
+          <!-- Brand Header -->
+          <div class="flex items-center justify-between pb-5 mb-6 border-b border-slate-800/80">
+            <div class="flex items-center space-x-3">
+              <div class="bg-gradient-to-br from-yellow-300 to-amber-500 text-slate-900 font-black px-2.5 py-1.5 rounded-xl text-base tracking-wider shadow-md">
+                SIPADI
+              </div>
+              <div>
+                <span class="font-extrabold text-sm tracking-tight block leading-none text-white">CONTROL CENTER</span>
+                <span class="text-[10px] text-slate-400 block mt-1 uppercase tracking-widest font-semibold">
+                  Disnaker Portal
+                </span>
+              </div>
+            </div>
+            <button @click="isSidebarOpen = false" class="md:hidden text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800">
+              <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+          </div>
+
+          <!-- MENU OPERASIONAL ADMIN & HAK AKSES PENUH -->
+          <div class="mb-6">
+            <p class="px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400/90 mb-2.5">
+              Administrasi & Kontrol HRD
+            </p>
+            <nav class="space-y-1">
+              <!-- Pengisian Jabatan -->
+              <button @click="changeTab('jabatan')" :class="sidebarTabClass('jabatan')">
+                <i class="fa-solid fa-user-tie w-5 text-center text-sm" aria-hidden="true"></i>
+                <span class="text-left flex-1">Pengisian Jabatan</span>
+                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/20">{{ db.positionsList.length }}</span>
+              </button>
+
+              <!-- Kelola Ragam Disabilitas -->
+              <button @click="changeTab('disabilitas')" :class="sidebarTabClass('disabilitas')">
+                <i class="fa-solid fa-wheelchair w-5 text-center text-sm" aria-hidden="true"></i>
+                <span class="text-left flex-1">Ragam Disabilitas</span>
+                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/20">{{ db.disabilitiesList.length }}</span>
+              </button>
+
+              <!-- Akses All Menu HRD -->
+              <button @click="changeTab('hrd_view')" :class="sidebarTabClass('hrd_view')">
+                <i class="fa-solid fa-building-user w-5 text-center text-sm" aria-hidden="true"></i>
+                <span class="text-left flex-1">Kelola All Menu HRD</span>
+              </button>
+
+              <button @click="changeTab('lowongan')" :class="sidebarTabClass('lowongan')">
+                <i class="fa-solid fa-briefcase w-5 text-center text-sm" aria-hidden="true"></i>
+                <span class="text-left flex-1">Kelola Lowongan</span>
+                <span
+                  v-if="pendingJobsCount > 0"
+                  :class="activeTab === 'lowongan' ? 'bg-slate-900 text-yellow-400' : 'bg-amber-500 text-slate-900'"
+                  class="text-[10px] font-extrabold px-2 py-0.5 rounded-full"
+                >
+                  {{ pendingJobsCount }}
+                </span>
+              </button>
+
+              <button @click="changeTab('pencari_kerja')" :class="sidebarTabClass('pencari_kerja')">
+                <i class="fa-solid fa-users w-5 text-center text-sm" aria-hidden="true"></i>
+                <span class="text-left flex-1">Pencari Kerja</span>
+              </button>
+
+              <button @click="changeTab('monitoring_pekerja')" :class="sidebarTabClass('monitoring_pekerja')">
+                <i class="fa-solid fa-clipboard-user w-5 text-center text-sm" aria-hidden="true"></i>
+                <span class="text-left flex-1">Monitoring Pekerja</span>
+              </button>
+            </nav>
+          </div>
+
+          <!-- MENU KHUSUS SUPER ADMIN -->
+          <div v-if="currentUser.role === 'Super Admin'" class="mb-6 pt-4 border-t border-slate-800/80">
+            <p class="px-3 text-[10px] font-bold uppercase tracking-widest text-purple-400 mb-2.5 flex items-center gap-1.5">
+              <i class="fa-solid fa-crown text-xs"></i> Otoritas Super Admin
+            </p>
+            <nav class="space-y-1">
+              <button @click="changeTab('users_manage')" :class="sidebarTabClass('users_manage')">
+                <i class="fa-solid fa-users-gear w-5 text-center text-sm" aria-hidden="true"></i>
+                <span class="text-left flex-1">Kelola Akun Admin</span>
+              </button>
+              <button @click="changeTab('system_config')" :class="sidebarTabClass('system_config')">
+                <i class="fa-solid fa-screwdriver-wrench w-5 text-center text-sm" aria-hidden="true"></i>
+                <span class="text-left flex-1">Perbaikan & Config</span>
+              </button>
+              <button @click="changeTab('health')" :class="sidebarTabClass('health')">
+                <i class="fa-solid fa-heart-pulse w-5 text-center text-sm" aria-hidden="true"></i>
+                <span class="text-left flex-1">Kesehatan Server</span>
+              </button>
+              <button @click="changeTab('audit_logs')" :class="sidebarTabClass('audit_logs')">
+                <i class="fa-solid fa-shield-halved w-5 text-center text-sm" aria-hidden="true"></i>
+                <span class="text-left flex-1">Audit Trail Sistem</span>
+              </button>
+            </nav>
+          </div>
+        </div>
+
+        <!-- User Account & Logout Footer in Sidebar -->
+        <div class="p-4 border-t border-slate-800 bg-slate-950/80">
+          <div class="flex items-center space-x-3 mb-3 px-1.5">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-slate-700 to-slate-800 border border-slate-600 flex items-center justify-center font-extrabold text-sm text-yellow-400 shadow-inner shrink-0">
+              {{ currentUser.name.charAt(0) }}
+            </div>
+            <div class="overflow-hidden flex-1">
+              <p class="text-xs font-bold text-white truncate">{{ currentUser.name }}</p>
+              <span :class="currentUser.role === 'Super Admin' ? 'text-purple-400' : 'text-sky-400'" class="text-[10px] font-bold flex items-center gap-1 mt-0.5">
+                <span class="w-1.5 h-1.5 rounded-full animate-pulse" :class="currentUser.role === 'Super Admin' ? 'bg-purple-400' : 'bg-sky-400'"></span>
+                {{ currentUser.role }}
+              </span>
+            </div>
+          </div>
+          <button @click="requestLogout" class="w-full bg-rose-600/90 hover:bg-rose-600 text-white text-xs font-bold py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-2 shadow-sm">
+            <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Keluar Sistem</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- MAIN CONTENT AREA WRAPPER -->
+      <div class="flex-1 flex flex-col min-w-0">
+        <!-- Top Header Bar (Logged in) -->
+        <header v-if="isLoggedIn" class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-5 sm:px-8 py-3.5 flex items-center justify-between shadow-xs">
+          <div class="flex items-center gap-3.5">
+            <button @click="isSidebarOpen = true" class="md:hidden text-slate-700 hover:text-slate-900 p-2 rounded-xl border border-slate-200 hover:bg-slate-50 transition">
+              <i class="fa-solid fa-bars text-base"></i>
+            </button>
+            <div>
+              <div class="flex items-center gap-2 text-[11px] text-slate-400 font-medium mb-0.5">
+                <span>SIPADI Control Center</span>
+                <i class="fa-solid fa-chevron-right text-[8px]"></i>
+                <span class="text-slate-600 font-semibold">{{ currentTabTitle }}</span>
+              </div>
+              <h2 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">{{ currentTabTitle }}</h2>
+            </div>
+          </div>
+
+          <!-- Notifikasi, Sync & Role Pill -->
+          <div class="flex items-center gap-2.5 sm:gap-3 relative">
+            <button
+              @click="syncAllFromBackend(true)"
+              title="Sinkronkan Ulang Data dengan Backend API"
+              class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold transition"
+            >
+              <i class="fa-solid fa-arrows-rotate text-blue-600" :class="{ 'fa-spin': isSyncing }"></i>
+              <span>Sinkron API</span>
+            </button>
+
+            <div class="relative">
+              <button @click.stop="toggleNotifications" class="relative p-2.5 text-slate-600 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 border border-slate-200/80 rounded-xl transition" aria-label="Notifikasi">
+                <i class="fa-solid fa-bell text-base"></i>
+                <span v-if="unreadCount > 0" class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-rose-500 text-white text-[10px] font-extrabold rounded-full flex items-center justify-center border-2 border-white">
+                  {{ unreadCount }}
+                </span>
+              </button>
+
+              <!-- DROPDOWN NOTIFIKASI INTERAKTIF -->
+              <div v-if="showNotificationDropdown" @click.stop class="absolute right-0 mt-2.5 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 overflow-hidden animate-modal">
+                <div class="p-3.5 bg-slate-900 text-white flex justify-between items-center text-xs">
+                  <span class="font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-bell text-yellow-400"></i> Notifikasi Sistem ({{ unreadCount }})
+                  </span>
+                  <div class="flex gap-2.5">
+                    <button v-if="unreadCount > 0" @click="markAllAsRead" class="text-[11px] text-yellow-400 hover:underline font-bold">Tandai Dibaca</button>
+                    <button v-if="db.notifications.length > 0" @click="clearNotifications" class="text-[11px] text-rose-400 hover:underline font-bold">Bersihkan</button>
+                  </div>
+                </div>
+                <div class="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                  <div v-for="notif in db.notifications" :key="notif.id" @click="notif.read = true" :class="notif.read ? 'bg-white' : 'bg-blue-50/70'" class="p-3.5 hover:bg-slate-50 transition cursor-pointer">
+                    <div class="flex justify-between items-start gap-2">
+                      <span class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                        <span v-if="!notif.read" class="w-2 h-2 rounded-full bg-blue-600 shrink-0"></span>
+                        {{ notif.title }}
+                      </span>
+                      <span class="text-[10px] text-slate-400 font-mono shrink-0">{{ notif.time }}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-600 mt-1 leading-relaxed">{{ notif.message }}</p>
+                  </div>
+                  <div v-if="db.notifications.length === 0" class="p-8 text-center text-xs text-slate-400">
+                    <i class="fa-solid fa-bell-slash text-2xl mb-2 block opacity-40"></i>
+                    Tidak ada notifikasi saat ini.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <span :class="currentUser.role === 'Super Admin' ? 'bg-purple-100 text-purple-800 border-purple-200' : 'bg-blue-100 text-blue-800 border-blue-200'" class="text-xs font-extrabold px-3 py-1.5 rounded-xl border hidden sm:inline-flex items-center gap-1.5">
+              <i :class="currentUser.role === 'Super Admin' ? 'fa-solid fa-crown text-[10px]' : 'fa-solid fa-shield-halved text-[10px]'"></i>
+              {{ currentUser.role }}
+            </span>
+          </div>
+        </header>
+
+        <!-- VIEW 1: LOGIN PORTAL (MODERN SPLIT-SCREEN) -->
+        <div v-if="!isLoggedIn" class="flex-1 flex items-center justify-center p-4 sm:p-8 bg-gradient-to-br from-slate-100 via-slate-200/70 to-blue-50">
+          <div class="max-w-4xl w-full bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+            <!-- Left Branding Panel -->
+            <div class="lg:col-span-5 bg-slate-900 text-white p-8 flex flex-col justify-between relative overflow-hidden">
+              <div class="absolute -right-12 -bottom-12 w-48 h-48 bg-yellow-400/10 rounded-full blur-2xl pointer-events-none"></div>
+              <div class="relative z-10">
+                <div class="inline-flex items-center gap-2 bg-yellow-400 text-slate-900 font-black px-3 py-1 rounded-xl text-sm tracking-wider mb-6 shadow">
+                  <i class="fa-solid fa-universal-access"></i> SIPADI
+                </div>
+                <h2 class="text-2xl font-extrabold leading-snug mb-3">
+                  Pusat Kendali Layanan Ketenagakerjaan Inklusif
+                </h2>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                  Portal terintegrasi Dinas Tenaga Kerja untuk memvalidasi lowongan kerja, memantau kuota tenaga kerja disabilitas, serta sinkronisasi master data HRD mitra.
+                </p>
+              </div>
+
+              <div class="relative z-10 mt-8 pt-6 border-t border-slate-800 space-y-2.5 text-xs text-slate-300">
+                <div class="flex items-center gap-2.5">
+                  <i class="fa-solid fa-circle-check text-yellow-400"></i>
+                  <span>Sinkronisasi Real-time Portal HRD</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                  <i class="fa-solid fa-circle-check text-yellow-400"></i>
+                  <span>Audit & Pengawasan Kuota Regulasi</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                  <i class="fa-solid fa-circle-check text-yellow-400"></i>
+                  <span>Kontrol Akses Berbasis Peran (RBAC)</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Login Form Panel -->
+            <div class="lg:col-span-7 p-8 sm:p-10 flex flex-col justify-center">
+              <div class="mb-6">
+                <h1 class="text-2xl font-extrabold text-slate-900">Masuk ke Control Center</h1>
+                <p class="text-xs text-slate-500 mt-1">Pilih peran otorisasi dan masukkan kredensial terdaftar Anda.</p>
+              </div>
+
+              <!-- Quick-Fill Akun Terdaftar -->
+              <div class="mb-5 p-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs space-y-2">
+                <div class="font-bold text-slate-700 flex items-center justify-between">
+                  <span><i class="fa-solid fa-key text-amber-500 mr-1.5"></i>Akses Cepat Akun API Terdaftar:</span>
+                  <span class="text-[10px] text-slate-400 font-normal">Klik untuk isi otomatis</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    @click="quickFillLogin('Super Admin', 'admin@sipadi-malang.id', 'AdminSipadi2026!')"
+                    class="text-left p-2 rounded-xl border border-purple-200 bg-purple-50/60 hover:bg-purple-100/80 transition group"
+                  >
+                    <span class="block font-extrabold text-purple-900 text-[11px] group-hover:underline">Super Admin (API)</span>
+                    <span class="block font-mono text-[10px] text-purple-700 truncate">admin@sipadi-malang.id</span>
+                  </button>
+                  <button
+                    type="button"
+                    @click="quickFillLogin('Admin', 'admin@sipadi-malang.id', 'AdminSipadi2026!')"
+                    class="text-left p-2 rounded-xl border border-blue-200 bg-blue-50/60 hover:bg-blue-100/80 transition group"
+                  >
+                    <span class="block font-extrabold text-blue-900 text-[11px] group-hover:underline">Admin Disnaker (API)</span>
+                    <span class="block font-mono text-[10px] text-blue-700 truncate">admin@sipadi-malang.id</span>
+                  </button>
+                </div>
+              </div>
+
+              <form @submit.prevent="handleLogin" class="space-y-4">
+                <div>
+                  <label for="login-role" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Peran Akses Login</label>
+                  <div class="relative">
+                    <select id="login-role" v-model="loginForm.role" class="w-full p-3 pl-10 border border-slate-300 rounded-xl text-sm bg-slate-50 focus:bg-white font-bold transition appearance-none">
+                      <option value="Admin">Admin Disnaker</option>
+                      <option value="Super Admin">Super Admin</option>
+                    </select>
+                    <i class="fa-solid fa-user-tag absolute left-3.5 top-3.5 text-slate-400 text-sm"></i>
+                    <i class="fa-solid fa-chevron-down absolute right-3.5 top-4 text-slate-400 text-xs pointer-events-none"></i>
+                  </div>
+                </div>
+
+                <div>
+                  <label for="login-email" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Email Pengguna</label>
+                  <div class="relative">
+                    <input type="email" id="login-email" v-model="loginForm.email" required placeholder="admin@sipadi-malang.id" class="w-full p-3 pl-10 border border-slate-300 rounded-xl text-sm bg-slate-50 focus:bg-white transition" />
+                    <i class="fa-solid fa-envelope absolute left-3.5 top-3.5 text-slate-400 text-sm"></i>
+                  </div>
+                </div>
+
+                <div>
+                  <label for="login-password" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Kata Sandi</label>
+                  <div class="relative">
+                    <input :type="showPassword ? 'text' : 'password'" id="login-password" v-model="loginForm.password" required placeholder="••••••••" class="w-full p-3 pl-10 pr-10 border border-slate-300 rounded-xl text-sm bg-slate-50 focus:bg-white transition" />
+                    <i class="fa-solid fa-lock absolute left-3.5 top-3.5 text-slate-400 text-sm"></i>
+                    <button
+                      type="button"
+                      @click="showPassword = !showPassword"
+                      :aria-label="showPassword ? 'Sembunyikan sandi' : 'Lihat sandi'"
+                      class="absolute right-3 top-3 text-slate-400 hover:text-slate-700 p-0.5"
+                    >
+                      <i :class="showPassword ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <button type="submit" :disabled="isLoggingIn" class="w-full bg-slate-900 text-white font-extrabold py-3.5 px-4 rounded-xl hover:bg-slate-800 transition flex items-center justify-center gap-2 text-sm shadow-lg disabled:opacity-70 mt-2">
+                  <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i>
+                  <span>{{ isLoggingIn ? 'Memeriksa Otorisasi...' : 'MASUK SEBAGAI ' + loginForm.role.toUpperCase() }}</span>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 2: DASHBOARD INTEGRATED -->
+        <main v-else id="main-content" role="main" @click="showNotificationDropdown = false" class="flex-1 max-w-7xl w-full mx-auto p-5 sm:p-8">
+
+          <!-- CRUD PENGISIAN JABATAN -->
+          <section v-if="activeTab === 'jabatan'" class="space-y-6">
+            <div class="flex flex-wrap justify-between items-end gap-4">
+              <div>
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200 mb-2">
+                  <i class="fa-solid fa-database"></i> MODUL MASTER DATA ADMIN & HRD
+                </span>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Pengisian Posisi / Jabatan Pekerjaan</h1>
+                <p class="text-slate-600 text-sm mt-1">Kelola master data posisi/jabatan yang diizinkan untuk HRD dan Admin (otomatis terhubung ke form lowongan HRD).</p>
+              </div>
+              <button @click="openPositionModal(null)" class="bg-blue-700 text-white font-bold text-xs px-4 py-3 rounded-xl hover:bg-blue-800 transition flex items-center gap-2 shadow-md">
+                <i class="fa-solid fa-plus"></i><span>Tambah Posisi Jabatan Baru</span>
+              </button>
+            </div>
+
+            <!-- KPI Summary Row -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-xs flex items-center gap-4">
+                <div class="w-11 h-11 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-lg shrink-0">
+                  <i class="fa-solid fa-briefcase"></i>
+                </div>
+                <div>
+                  <p class="text-xs font-bold text-slate-500">Total Master Jabatan</p>
+                  <p class="text-2xl font-black text-slate-900">{{ db.positionsList.length }}</p>
+                </div>
+              </div>
+              <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-xs flex items-center gap-4">
+                <div class="w-11 h-11 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center text-lg shrink-0">
+                  <i class="fa-solid fa-layer-group"></i>
+                </div>
+                <div>
+                  <p class="text-xs font-bold text-slate-500">Sektor Industri Aktif</p>
+                  <p class="text-2xl font-black text-slate-900">{{ uniqueSectorsCount }} Sektor</p>
+                </div>
+              </div>
+              <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-xs flex items-center gap-4">
+                <div class="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg shrink-0">
+                  <i class="fa-solid fa-link"></i>
+                </div>
+                <div>
+                  <p class="text-xs font-bold text-slate-500">Status Integrasi HRD</p>
+                  <p class="text-sm font-extrabold text-emerald-700 mt-1">Tersinkron Otomatis</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+              <div class="p-4 bg-slate-50/80 border-b border-slate-200 flex flex-wrap gap-3 justify-between items-center">
+                <div class="relative w-full sm:w-80">
+                  <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-2.5 text-slate-400 text-xs"></i>
+                  <input type="text" v-model="positionSearchQuery" placeholder="Cari nama jabatan atau kualifikasi..." class="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-xl text-xs bg-white focus:border-blue-500 transition" />
+                </div>
+                <span class="text-xs font-bold text-slate-600 bg-white px-3 py-1.5 rounded-lg border border-slate-200">
+                  Menampilkan {{ filteredPositions.length }} dari {{ db.positionsList.length }} Jabatan
+                </span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead class="bg-slate-100/80 border-b border-slate-200 text-[11px] text-slate-600 uppercase font-extrabold tracking-wider">
+                    <tr>
+                      <th class="p-4">Nama Posisi / Jabatan</th>
+                      <th class="p-4">Kategori Sektor</th>
+                      <th class="p-4">Hak Akses Modul</th>
+                      <th class="p-4">Kualifikasi Disabilitas Rekomendasi</th>
+                      <th class="p-4 text-center">Tindakan Admin</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-200/80 text-xs">
+                    <tr v-for="pos in filteredPositions" :key="pos.id" class="hover:bg-blue-50/30 transition">
+                      <td class="p-4">
+                        <p class="font-bold text-slate-900 text-sm">{{ pos.title }}</p>
+                        <span class="inline-block mt-0.5 text-[10px] text-slate-500 font-mono bg-slate-100 px-1.5 py-0.5 rounded">{{ pos.id }}</span>
+                      </td>
+                      <td class="p-4 font-semibold text-slate-800">{{ pos.sector }}</td>
+                      <td class="p-4">
+                        <span class="bg-purple-100 text-purple-800 border border-purple-200 font-bold px-2.5 py-1 rounded-full text-[10px]">
+                          {{ pos.accessRole || 'Admin & HRD' }}
+                        </span>
+                      </td>
+                      <td class="p-4 text-slate-700 leading-relaxed">{{ pos.recommendedDisability || '-' }}</td>
+                      <td class="p-4 text-center whitespace-nowrap space-x-1.5">
+                        <button @click="openPositionModal(pos)" class="px-3 py-1.5 bg-amber-500 text-white rounded-lg font-bold text-xs hover:bg-amber-600 transition shadow-xs">
+                          <i class="fa-solid fa-pen-to-square mr-1"></i> Edit
+                        </button>
+                        <button @click="deletePosition(pos.id)" class="px-3 py-1.5 bg-rose-600 text-white rounded-lg font-bold text-xs hover:bg-rose-700 transition shadow-xs">
+                          <i class="fa-solid fa-trash mr-1"></i> Hapus
+                        </button>
+                      </td>
+                    </tr>
+                    <tr v-if="filteredPositions.length === 0">
+                      <td colspan="5" class="p-10 text-center text-slate-500">
+                        <i class="fa-solid fa-folder-open text-3xl text-slate-300 mb-2 block"></i>
+                        <span class="font-medium">Belum ada master posisi jabatan yang sesuai pencarian.</span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- MENU RAGAM DISABILITAS -->
+          <section v-if="activeTab === 'disabilitas'" class="space-y-6">
+            <div class="flex flex-wrap justify-between items-end gap-4">
+              <div>
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 mb-2">
+                  <i class="fa-solid fa-universal-access"></i> MASTER DATA AKSESIBILITAS INTEGRASI
+                </span>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Kelola Ragam Disabilitas & Fasilitas</h1>
+                <p class="text-slate-600 text-sm mt-1">Ragam disabilitas yang diisikan di sini langsung terhubung & sinkron dengan opsi pada portal Pemberi Kerja (HRD).</p>
+              </div>
+              <button @click="openDisabilityModal(null)" class="bg-emerald-600 text-white font-bold text-xs px-4 py-3 rounded-xl hover:bg-emerald-700 transition flex items-center gap-2 shadow-md">
+                <i class="fa-solid fa-plus"></i><span>Tambah Ragam Disabilitas</span>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div v-for="dis in db.disabilitiesList" :key="dis.id" class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md transition flex flex-col justify-between group">
+                <div>
+                  <div class="flex justify-between items-start gap-2 mb-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center text-base shrink-0">
+                      <i class="fa-solid fa-universal-access"></i>
+                    </div>
+                    <span class="bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1">
+                      <i class="fa-solid fa-link text-[9px]"></i> Terhubung HRD
+                    </span>
+                  </div>
+                  <h3 class="font-extrabold text-base text-slate-900 mb-1.5 group-hover:text-emerald-700 transition">{{ dis.name }}</h3>
+                  <p class="text-xs text-slate-600 mb-4 leading-relaxed">{{ dis.description }}</p>
+                  <div class="p-3 bg-slate-50 rounded-xl border border-slate-200/80 space-y-1 text-xs">
+                    <strong class="text-slate-700 text-[11px] uppercase tracking-wider block">Rekomendasi Akomodasi:</strong>
+                    <p class="text-slate-600 leading-relaxed">{{ dis.recommendedAccommodation }}</p>
+                  </div>
+                </div>
+
+                <div class="pt-4 border-t border-slate-100 mt-5 flex justify-end gap-2">
+                  <button @click="openDisabilityModal(dis)" class="px-3 py-1.5 bg-amber-500 text-white font-bold text-xs rounded-lg hover:bg-amber-600 transition">
+                    <i class="fa-solid fa-pen-to-square mr-1"></i> Edit
+                  </button>
+                  <button @click="deleteDisability(dis.id)" class="px-3 py-1.5 bg-rose-600 text-white font-bold text-xs rounded-lg hover:bg-rose-700 transition">
+                    <i class="fa-solid fa-trash mr-1"></i> Hapus
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- MODUL HALAMAN PEMBERI KERJA (HRD) DENGAN PENGATURAN DYNAMIC MENU & DATA RIIL -->
+          <section v-if="activeTab === 'hrd_view'" class="space-y-6">
+            <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white p-6 sm:p-7 rounded-3xl shadow-lg border-b-4 border-yellow-400">
+              <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-5">
+                <div>
+                  <span class="bg-yellow-400 text-slate-900 text-[10px] font-black px-2.5 py-1 rounded-lg uppercase tracking-wider">Akses Pengawas Admin & Kelola Menu</span>
+                  <h1 class="text-2xl font-black mt-2">Control & Audit Halaman Pemberi Kerja (HRD)</h1>
+                  <p class="text-xs text-blue-200 mt-1">Admin dapat memantau seluruh data riil dari portal HRD dan menambah/menghapus menu pada dashboard HRD.</p>
+                </div>
+                <!-- Saklar Pintas Menu HRD yang Dinamis -->
+                <div class="flex flex-wrap items-center gap-2">
+                  <div v-for="m in db.hrdSubMenus" :key="m.key" class="relative group">
+                    <button @click="activeHrdSubTab = m.key"
+                            :class="activeHrdSubTab === m.key ? 'bg-yellow-400 text-slate-900 font-extrabold shadow-md' : 'bg-white/10 text-white hover:bg-white/20 font-semibold'"
+                            class="px-3.5 py-2 rounded-xl text-xs transition flex items-center gap-1.5">
+                      <span>{{ m.title }}</span>
+                    </button>
+                  </div>
+                  <button @click="showAddHrdMenuModal = true" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-white transition flex items-center gap-1.5 shadow-md">
+                    <i class="fa-solid fa-sliders"></i><span>Kelola Menu</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- SUB TAB HRD: DASHBOARD -->
+            <div v-if="activeHrdSubTab === 'dashboard'" class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-xs space-y-6">
+              <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-3">
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Overview Ringkasan HRD (Tersinkron Live API)</h2>
+                <button @click="syncAllFromBackend(true)" class="text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-rotate"></i> Segarkan Data API
+                </button>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div class="p-5 bg-slate-50 rounded-2xl border border-slate-200/80 flex items-center justify-between">
+                  <div>
+                    <span class="text-xs font-bold text-slate-500">Total Lowongan Kerja</span>
+                    <p class="text-3xl font-black text-slate-900 mt-1">{{ db.jobsList.length }} <span class="text-sm font-bold text-slate-500">Posisi</span></p>
+                  </div>
+                  <div class="w-12 h-12 rounded-2xl bg-slate-200/70 text-slate-700 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-briefcase"></i>
+                  </div>
+                </div>
+                <div class="p-5 bg-blue-50/60 rounded-2xl border border-blue-200/80 flex items-center justify-between">
+                  <div>
+                    <span class="text-xs font-bold text-blue-700">Total Lamaran Masuk (ATS)</span>
+                    <p class="text-3xl font-black text-blue-900 mt-1">{{ syncedHrdApplicants.length }} <span class="text-sm font-bold text-blue-600">Berkas</span></p>
+                  </div>
+                  <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-file-lines"></i>
+                  </div>
+                </div>
+                <div class="p-5 bg-emerald-50/60 rounded-2xl border border-emerald-200/80 flex items-center justify-between">
+                  <div>
+                    <span class="text-xs font-bold text-emerald-700">Pekerja Disabilitas Aktif</span>
+                    <p class="text-3xl font-black text-emerald-900 mt-1">{{ db.hiredEmployeesList.length }} <span class="text-sm font-bold text-emerald-600">Orang</span></p>
+                  </div>
+                  <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-user-check"></i>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Verifikasi & Kepatuhan Kuota Perusahaan Mitra -->
+              <div v-if="syncedCompanies.length > 0" class="pt-4 border-t border-slate-200">
+                <h3 class="text-sm font-extrabold text-slate-800 mb-3">Status Kemitraan & Kepatuhan Kuota Perusahaan</h3>
+                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                  <table class="w-full text-left border-collapse text-xs">
+                    <thead class="bg-slate-100 border-b font-extrabold uppercase text-slate-600 text-[11px]">
+                      <tr>
+                        <th class="p-3.5">Nama Perusahaan</th>
+                        <th class="p-3.5">NIB & Sektor</th>
+                        <th class="p-3.5">Karyawan / Pekerja Disabilitas</th>
+                        <th class="p-3.5">Status Kepatuhan Kuota</th>
+                        <th class="p-3.5 text-center">Tindakan Admin</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                      <tr v-for="comp in syncedCompanies" :key="comp.id" class="hover:bg-slate-50">
+                        <td class="p-3.5 font-bold text-slate-900">{{ comp.name }}</td>
+                        <td class="p-3.5 font-mono text-slate-600">{{ comp.nib }} ({{ comp.sector }})</td>
+                        <td class="p-3.5 font-semibold">
+                          {{ comp.totalEmployees }} org &bull;
+                          <span class="text-blue-700 font-bold">{{ comp.disabledEmployees ?? 0 }} disabilitas</span>
+                          (Target {{ comp.targetQuotaPercent }}%)
+                        </td>
+                        <td class="p-3.5">
+                          <span :class="comp.status === 'Belum Memenuhi Kuota' || comp.status === 'Pending Verifikasi Admin' ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-emerald-100 text-emerald-800 border border-emerald-200'" class="px-2.5 py-1 rounded-full font-bold text-[11px]">
+                            {{ comp.status }}
+                          </span>
+                        </td>
+                        <td class="p-3.5 text-center">
+                          <button v-if="comp.status === 'Pending Verifikasi Admin'" @click="approveCompanyPartner(comp)" class="px-3 py-1.5 bg-emerald-600 text-white font-bold rounded-lg hover:bg-emerald-700 transition">
+                            Verifikasi Mitra
+                          </button>
+                          <span v-else class="text-emerald-700 font-bold"><i class="fa-solid fa-check-circle mr-1"></i> Terdaftar</span>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- SUB TAB HRD: ATS -->
+            <div v-else-if="activeHrdSubTab === 'ats'" class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-xs space-y-4">
+              <h2 class="text-lg font-extrabold text-slate-900 border-b border-slate-100 pb-3">ATS Pencari Kerja (Sinkron Data Pelamar HRD)</h2>
+              <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead class="bg-slate-100 border-b font-extrabold uppercase text-slate-600 text-[11px]">
+                    <tr>
+                      <th class="p-3.5">Nama Pelamar</th>
+                      <th class="p-3.5">Posisi Dilamar</th>
+                      <th class="p-3.5">Ragam Disabilitas</th>
+                      <th class="p-3.5">Status Lamaran</th>
+                      <th class="p-3.5 text-center">Aksi Admin</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-200">
+                    <tr v-for="c in syncedHrdApplicants" :key="c.id" class="hover:bg-slate-50">
+                      <td class="p-3.5 font-bold text-slate-900">{{ c.name }}</td>
+                      <td class="p-3.5 text-slate-700">{{ c.appliedJob }}</td>
+                      <td class="p-3.5 font-semibold">{{ c.disabilityType }}</td>
+                      <td class="p-3.5"><span class="bg-blue-100 text-blue-800 border border-blue-200 font-bold px-2.5 py-0.5 rounded-full">{{ c.status }}</span></td>
+                      <td class="p-3.5 text-center">
+                        <button @click="openCandidateDetail({ name: c.name, nik: c.nik || c.id, disabilityCategory: c.disabilityType, education: c.appliedJob, skills: c.assistiveTechUsed || '-', accommodationNotes: c.accommodationNotes })" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-lg transition">Detail</button>
+                      </td>
+                    </tr>
+                    <tr v-if="syncedHrdApplicants.length === 0">
+                      <td colspan="5" class="p-8 text-center text-slate-500">Belum ada berkas pelamar di database.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- SUB TAB HRD: TALENTS -->
+            <div v-else-if="activeHrdSubTab === 'talents'" class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-xs space-y-4">
+              <h2 class="text-lg font-extrabold text-slate-900 border-b border-slate-100 pb-3">Talent Pool Disabilitas (Database Talenta)</h2>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div v-for="c in db.candidatesList" :key="c.id" class="p-4 border border-slate-200 rounded-2xl bg-slate-50/70 hover:bg-white hover:shadow-sm transition flex justify-between items-center gap-3">
+                  <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-800 font-extrabold text-sm flex items-center justify-center shrink-0">
+                      {{ c.name.charAt(0) }}
+                    </div>
+                    <div>
+                      <h4 class="font-bold text-sm text-slate-900">{{ c.name }}</h4>
+                      <p class="text-xs text-slate-600">{{ c.disabilityCategory }} &bull; {{ c.education }}</p>
+                    </div>
+                  </div>
+                  <button @click="openCandidateDetail(c)" class="px-3.5 py-2 bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs rounded-xl transition shrink-0">
+                    Lihat Profil
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- SUB TAB HRD: PROFILE -->
+            <div v-else-if="activeHrdSubTab === 'profile'" class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-xs space-y-4">
+              <h2 class="text-lg font-extrabold text-slate-900 border-b border-slate-100 pb-3">Profil Kemitraan Perusahaan (Audit Admin)</h2>
+              <div v-if="syncedCompanies.length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <div>
+                  <label class="block font-bold text-slate-600 mb-1">Nama Resmi Perusahaan</label>
+                  <input type="text" :value="syncedCompanies[0].name" readonly class="w-full p-3 border border-slate-200 rounded-xl bg-slate-50 font-bold text-slate-900" />
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-600 mb-1">NIB Perusahaan</label>
+                  <input type="text" :value="syncedCompanies[0].nib" readonly class="w-full p-3 border border-slate-200 rounded-xl bg-slate-50 font-mono text-slate-800" />
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-600 mb-1">Total Pekerja Terdaftar</label>
+                  <input type="text" :value="syncedCompanies[0].totalEmployees + ' Orang'" readonly class="w-full p-3 border border-slate-200 rounded-xl bg-slate-50 font-bold text-slate-900" />
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-600 mb-1">Kota / Wilayah</label>
+                  <input type="text" :value="syncedCompanies[0].city" readonly class="w-full p-3 border border-slate-200 rounded-xl bg-slate-50 text-slate-800" />
+                </div>
+              </div>
+              <div v-else class="p-6 text-center text-xs text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-300">
+                Belum ada profil perusahaan tersinkron dari database.
+              </div>
+            </div>
+
+            <!-- SUB TAB HRD DINAMIS (KUSTOM DITAMBAH ADMIN) -->
+            <div v-else class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-xs space-y-4">
+              <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <h2 class="text-lg font-extrabold text-slate-900">{{ currentHrdSubTabTitle }} (Modul Kustom HRD)</h2>
+                <span class="text-xs bg-purple-100 text-purple-800 border border-purple-200 px-3 py-1 rounded-full font-bold">Dikelola oleh Admin Disnaker</span>
+              </div>
+              <p class="text-xs text-slate-600">Modul ini berhasil dibuat secara dinamis oleh Admin untuk pengawasan dan penyesuaian alur kerja internal HRD Mitra.</p>
+              <div class="p-8 bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl text-xs text-slate-500 text-center">
+                <i class="fa-solid fa-folder-open text-3xl mb-2 text-slate-400 block"></i>
+                Area kerja modul <strong class="text-slate-700">"{{ currentHrdSubTabTitle }}"</strong> siap dikonfigurasi.
+              </div>
+            </div>
+          </section>
+          <!-- ADMIN DISNAKER TAB: KELOLA LOWONGAN KERJA (TERSINKRON DENGAN PATCH /api/v1/jobs/:id/status) -->
+          <section v-if="activeTab === 'lowongan'" class="space-y-6">
+            <div>
+              <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Pengawasan & Verifikasi Lowongan Kerja</h1>
+              <p class="text-slate-600 text-sm mt-1">Validasi lowongan yang diajukan oleh Pemberi Kerja di portal SIPADI (status langsung tersimpan ke PostgreSQL).</p>
+            </div>
+
+            <!-- Quick Status Filter Pills -->
+            <div class="flex flex-wrap gap-2">
+              <button
+                @click="jobStatusFilter = 'ALL'"
+                :class="jobStatusFilter === 'ALL' ? 'bg-slate-900 text-white shadow-xs' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'"
+                class="px-3.5 py-2 rounded-xl text-xs font-bold transition"
+              >
+                Semua ({{ db.jobsList.length }})
+              </button>
+              <button
+                @click="jobStatusFilter = 'PENDING'"
+                :class="jobStatusFilter === 'PENDING' ? 'bg-amber-500 text-white shadow-xs' : 'bg-white text-amber-800 hover:bg-amber-50 border border-amber-200'"
+                class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
+              >
+                <i class="fa-solid fa-clock"></i> Menunggu Verifikasi ({{ pendingJobsCount }})
+              </button>
+              <button
+                @click="jobStatusFilter = 'APPROVED'"
+                :class="jobStatusFilter === 'APPROVED' ? 'bg-emerald-600 text-white shadow-xs' : 'bg-white text-emerald-800 hover:bg-emerald-50 border border-emerald-200'"
+                class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
+              >
+                <i class="fa-solid fa-circle-check"></i> Disetujui ({{ approvedJobsCount }})
+              </button>
+              <button
+                @click="jobStatusFilter = 'REJECTED'"
+                :class="jobStatusFilter === 'REJECTED' ? 'bg-rose-600 text-white shadow-xs' : 'bg-white text-rose-800 hover:bg-rose-50 border border-rose-200'"
+                class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
+              >
+                <i class="fa-solid fa-circle-xmark"></i> Ditolak ({{ rejectedJobsCount }})
+              </button>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+              <div class="p-4 bg-slate-50/80 border-b border-slate-200 flex flex-wrap gap-3 justify-between items-center">
+                <div class="relative w-full sm:w-72">
+                  <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-2.5 text-slate-400 text-xs"></i>
+                  <input type="text" v-model="jobSearchQuery" placeholder="Cari Pemberi Kerja atau posisi..." class="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-xl text-xs bg-white" />
+                </div>
+                <span class="text-xs font-bold text-slate-600">Total Ditampilkan: {{ filteredJobs.length }} Lowongan</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead class="bg-slate-100/80 border-b border-slate-200 text-[11px] text-slate-600 uppercase font-extrabold tracking-wider">
+                    <tr>
+                      <th class="p-4">Pemberi Kerja / Instansi</th>
+                      <th class="p-4">Posisi Jabatan</th>
+                      <th class="p-4">Ragam Disabilitas</th>
+                      <th class="p-4">Kuota</th>
+                      <th class="p-4">Status Verifikasi</th>
+                      <th class="p-4 text-center">Tindakan Operasional</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-200/80 text-xs">
+                    <tr v-for="job in filteredJobs" :key="job.id" class="hover:bg-slate-50/80 transition">
+                      <td class="p-4 font-bold text-slate-900">
+                        {{ job.company }}
+                        <span v-if="job.portalJobId" class="block text-[10px] font-mono text-blue-600 font-normal mt-0.5">ID DB: {{ job.portalJobId }}</span>
+                      </td>
+                      <td class="p-4 font-semibold text-slate-800">{{ job.title }}</td>
+                      <td class="p-4"><span class="bg-blue-50 border border-blue-200 text-blue-800 font-bold px-2.5 py-1 rounded-lg">{{ job.disabilityType }}</span></td>
+                      <td class="p-4 font-mono font-bold text-slate-800">{{ job.quota }} Orang</td>
+                      <td class="p-4">
+                        <span :class="{
+                            'bg-emerald-100 text-emerald-800 border-emerald-300': job.status === 'APPROVED',
+                            'bg-amber-100 text-amber-800 border-amber-300': job.status === 'PENDING',
+                            'bg-rose-100 text-rose-800 border-rose-300': job.status === 'REJECTED'
+                          }" class="px-2.5 py-1 rounded-full font-extrabold border text-[10px] uppercase inline-flex items-center gap-1">
+                          <i :class="job.status === 'APPROVED' ? 'fa-solid fa-check' : (job.status === 'REJECTED' ? 'fa-solid fa-xmark' : 'fa-solid fa-clock')"></i>
+                          {{ job.status }}
+                        </span>
+                      </td>
+                      <td class="p-4 text-center whitespace-nowrap space-x-1.5">
+                        <button v-if="job.status === 'PENDING'" @click="requestVerifyJob(job, 'APPROVED')" class="bg-emerald-600 text-white font-bold px-3 py-1.5 rounded-lg text-[11px] hover:bg-emerald-700 shadow-xs transition">
+                          <i class="fa-solid fa-check mr-1"></i>Setujui
+                        </button>
+                        <button v-if="job.status === 'PENDING'" @click="requestVerifyJob(job, 'REJECTED')" class="bg-rose-600 text-white font-bold px-3 py-1.5 rounded-lg text-[11px] hover:bg-rose-700 shadow-xs transition">
+                          <i class="fa-solid fa-xmark mr-1"></i>Tolak
+                        </button>
+                        <button v-if="job.status !== 'PENDING'" @click="requestVerifyJob(job, 'PENDING')" class="border border-slate-300 text-slate-600 bg-white hover:bg-slate-100 font-bold px-2.5 py-1.5 rounded-lg text-[10px] transition">
+                          <i class="fa-solid fa-rotate-left mr-1"></i>Ubah Status
+                        </button>
+                      </td>
+                    </tr>
+                    <tr v-if="filteredJobs.length === 0">
+                      <td colspan="6" class="p-10 text-center text-slate-500 font-medium">Tidak ada data lowongan ditemukan sesuai filter.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- ADMIN DISNAKER TAB: PENCARI KERJA DISABILITAS (GET /api/v1/talents) -->
+          <section v-if="activeTab === 'pencari_kerja'" class="space-y-6">
+            <div>
+              <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Data Pencari Kerja Disabilitas</h1>
+              <p class="text-slate-600 text-sm mt-1">Melihat dan mengelola data Pencari Kerja disabilitas yang terdaftar dalam wilayah kerja Disnaker.</p>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+              <div class="p-4 bg-slate-50/80 border-b border-slate-200 flex flex-wrap gap-3 justify-between items-center">
+                <div class="relative w-full sm:w-72">
+                  <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-2.5 text-slate-400 text-xs"></i>
+                  <input type="text" v-model="candidateSearchQuery" placeholder="Cari nama atau NIK..." class="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-xl text-xs bg-white" />
+                </div>
+                <span class="text-xs font-bold text-slate-600">Total Pencari Kerja: {{ filteredCandidates.length }} Orang</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead class="bg-slate-100/80 border-b border-slate-200 text-[11px] text-slate-600 uppercase font-extrabold tracking-wider">
+                    <tr>
+                      <th class="p-4">Nama Lengkap</th>
+                      <th class="p-4">Ragam Disabilitas</th>
+                      <th class="p-4">Pendidikan</th>
+                      <th class="p-4">Status</th>
+                      <th class="p-4 text-center">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-200/80 text-xs">
+                    <tr v-for="candidate in filteredCandidates" :key="candidate.id" class="hover:bg-slate-50/80 transition">
+                      <td class="p-4">
+                        <div class="flex items-center gap-3">
+                          <div class="w-8 h-8 rounded-full bg-slate-800 text-yellow-400 font-bold text-xs flex items-center justify-center shrink-0">
+                            {{ candidate.name.charAt(0) }}
+                          </div>
+                          <div>
+                            <p class="font-bold text-slate-900">{{ candidate.name }}</p>
+                            <p class="text-[11px] text-slate-500 font-mono">NIK: {{ candidate.nik }}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="p-4 font-bold text-slate-800">{{ candidate.disabilityCategory }}</td>
+                      <td class="p-4 text-slate-700">{{ candidate.education }}</td>
+                      <td class="p-4">
+                        <span class="bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold px-2.5 py-1 rounded-full text-[11px]">
+                          <i class="fa-solid fa-circle-check mr-1"></i> Terverifikasi
+                        </span>
+                      </td>
+                      <td class="p-4 text-center">
+                        <button @click="openCandidateDetail(candidate)" class="px-3 py-1.5 border border-slate-300 bg-white rounded-xl text-slate-700 hover:bg-slate-100 font-bold text-[11px] transition inline-flex items-center gap-1.5 shadow-2xs">
+                          <i class="fa-solid fa-eye text-blue-600"></i> Detail & Rekapan
+                        </button>
+                      </td>
+                    </tr>
+                    <tr v-if="filteredCandidates.length === 0">
+                      <td colspan="5" class="p-10 text-center text-slate-500 font-medium">Tidak ada data pencari kerja ditemukan.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- ADMIN DISNAKER TAB: MONITORING PEKERJA DISABILITAS (GET /api/v1/employees) -->
+          <section v-if="activeTab === 'monitoring_pekerja'" class="space-y-6">
+            <div class="flex flex-wrap justify-between items-end gap-4">
+              <div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Monitoring Pekerja Disabilitas Aktif</h1>
+                <p class="text-slate-600 text-sm mt-1">Pemantauan status pekerja dari laporan HRD mitra dan penangguhan verifikasi (tersinkron dengan database PostgreSQL).</p>
+              </div>
+              <div class="flex items-center gap-2 bg-white p-1.5 rounded-xl border border-slate-200 shadow-2xs">
+                <label class="text-xs font-bold text-slate-600 pl-2">Filter Audit:</label>
+                <select v-model="workerFilterStatus" class="p-1.5 border-0 rounded-lg text-xs font-bold bg-slate-50 text-slate-900">
+                  <option value="ALL">Semua Status Pekerja</option>
+                  <option value="Aktif Bekerja">Aktif Bekerja (Tervalidasi)</option>
+                  <option value="Dibekukan (HRD)">Dibekukan oleh HRD</option>
+                  <option value="Ditangguhkan Audit">Ditangguhkan Audit Disnaker</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead class="bg-slate-100/80 border-b border-slate-200 text-[11px] text-slate-600 uppercase font-extrabold tracking-wider">
+                    <tr>
+                      <th class="p-4">Nama Pekerja & Perusahaan</th>
+                      <th class="p-4">Ragam Disabilitas</th>
+                      <th class="p-4">Posisi Jabatan</th>
+                      <th class="p-4">Tanggal Masuk</th>
+                      <th class="p-4">Status Pengawasan Disnaker</th>
+                      <th class="p-4 text-center">Tindakan Audit</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-200/80 text-xs">
+                    <tr v-for="emp in filteredWorkers" :key="emp.id" class="hover:bg-slate-50/80 transition">
+                      <td class="p-4">
+                        <p class="font-bold text-slate-900">{{ emp.name }}</p>
+                        <p class="text-[11px] font-bold text-blue-700 mt-0.5">{{ emp.company }}</p>
+                      </td>
+                      <td class="p-4 font-bold text-slate-800">{{ emp.disabilityCategory }}</td>
+                      <td class="p-4 text-slate-700">{{ emp.position }}</td>
+                      <td class="p-4 font-mono text-slate-600">{{ emp.hireDate }}</td>
+                      <td class="p-4">
+                        <span v-if="emp.status === 'Aktif Bekerja'" 
+                              class="px-2.5 py-1 rounded-full font-extrabold border text-[10px] uppercase bg-emerald-100 text-emerald-800 border-emerald-300 inline-flex items-center gap-1">
+                          <i class="fa-solid fa-circle-check"></i> Aktif Bekerja
+                        </span>
+                        <span v-else 
+                              class="px-2.5 py-1 rounded-full font-extrabold border text-[10px] uppercase bg-amber-100 text-amber-800 border-amber-300 inline-flex items-center gap-1">
+                          <i class="fa-solid fa-snowflake"></i> Dibekukan / Ditangguhkan
+                        </span>
+                      </td>
+                      <td class="p-4 text-center whitespace-nowrap">
+                        <button v-if="emp.status !== 'Aktif Bekerja'" 
+                                @click="requestToggleEmployeeStatus(emp)" 
+                                class="px-3 py-1.5 border font-bold rounded-lg text-[11px] transition shadow-2xs border-emerald-600 bg-emerald-50/50 text-emerald-700 hover:bg-emerald-100">
+                          <i class="fa-solid fa-play mr-1"></i> Aktifkan Kembali
+                        </button>
+                        <button v-else 
+                                @click="requestToggleEmployeeStatus(emp)" 
+                                class="px-3 py-1.5 border font-bold rounded-lg text-[11px] transition shadow-2xs border-amber-600 bg-amber-50/50 text-amber-700 hover:bg-amber-100">
+                          <i class="fa-solid fa-pause mr-1"></i> Bekukan / Tangguhkan
+                        </button>
+                      </td>
+                    </tr>
+                    <tr v-if="filteredWorkers.length === 0">
+                      <td colspan="6" class="p-10 text-center text-slate-500 font-medium">Tidak ada data pekerja ditemukan sesuai filter.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- SUPER ADMIN TAB 1: MANAJEMEN PENGGUNA & ROLE (RBAC) -->
+          <section v-if="currentUser.role === 'Super Admin' && activeTab === 'users_manage'" class="space-y-6">
+            <div class="flex flex-wrap justify-between items-end gap-4">
+              <div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Manajemen Akun Admin</h1>
+                <p class="text-slate-600 text-sm mt-1">Setiap akun yang dibuat di sini hanya bisa login sesuai dengan role yang telah Anda tentukan.</p>
+              </div>
+              <button @click="showAddUserModal = true" class="bg-purple-700 text-white font-bold text-xs px-4 py-3 rounded-xl hover:bg-purple-800 transition flex items-center gap-2 shadow-md">
+                <i class="fa-solid fa-user-plus" aria-hidden="true"></i><span>Buat Akun Admin</span>
+              </button>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+              <div class="p-4 bg-slate-50/80 border-b border-slate-200 flex flex-wrap gap-3 justify-between items-center">
+                <div class="relative w-full sm:w-72">
+                  <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-2.5 text-slate-400 text-xs"></i>
+                  <input type="text" v-model="userSearchQuery" placeholder="Cari nama pengguna atau surel..." class="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-xl text-xs bg-white" />
+                </div>
+                <span class="text-xs font-bold text-slate-600">Total Terdaftar: {{ filteredUsers.length }} Akun</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead class="bg-slate-100/80 border-b border-slate-200 text-[11px] text-slate-600 uppercase font-extrabold tracking-wider">
+                    <tr>
+                      <th class="p-4">Nama Pengguna</th>
+                      <th class="p-4">Surel / Email Login</th>
+                      <th class="p-4">Mandatori Role Access</th>
+                      <th class="p-4">Status Akun</th>
+                      <th class="p-4 text-center">Tindakan Super Admin</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-200/80">
+                    <tr v-for="user in filteredUsers" :key="user.id" class="hover:bg-slate-50/80 transition">
+                      <td class="p-4 font-bold text-slate-900">{{ user.name }}</td>
+                      <td class="p-4 text-slate-700 font-mono">{{ user.email }}</td>
+                      <td class="p-4"><span :class="roleBadgeClass(user.role)" class="px-2.5 py-1 rounded-full font-extrabold text-[11px]">{{ user.role }}</span></td>
+                      <td class="p-4"><span :class="user.active ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-rose-100 text-rose-800 border border-rose-200'" class="px-2.5 py-0.5 rounded-full font-bold text-[11px]">{{ user.active ? 'Aktif' : 'Dibekukan' }}</span></td>
+                      <td class="p-4 text-center whitespace-nowrap space-x-2">
+                        <button v-if="user.role !== 'Super Admin'" @click="requestToggleUserStatus(user)" class="px-3 py-1.5 rounded-lg font-bold text-[11px] border transition" :class="user.active ? 'border-amber-500 text-amber-700 hover:bg-amber-50' : 'border-emerald-500 text-emerald-700 hover:bg-emerald-50'">
+                          {{ user.active ? 'Bekukan Akun' : 'Aktifkan Akun' }}
+                        </button>
+                        <button v-if="user.role !== 'Super Admin'" @click="requestDeleteUser(user)" class="bg-rose-600 text-white px-3 py-1.5 rounded-lg font-bold text-[11px] hover:bg-rose-700 transition">Hapus</button>
+                        <span v-if="user.role === 'Super Admin'" class="text-slate-400 italic text-[11px]"><i class="fa-solid fa-shield-halved mr-1"></i>Proteksi Root System</span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- SUPER ADMIN TAB 2: MENU PERBAIKAN & KONFIGURASI SISTEM SUPER ADMIN -->
+          <section v-if="currentUser.role === 'Super Admin' && activeTab === 'system_config'" class="space-y-6">
+            <div>
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-purple-700 bg-purple-50 px-2.5 py-1 rounded-lg border border-purple-200 mb-2">
+                <i class="fa-solid fa-screwdriver-wrench"></i> MODUL PERBAIKAN & KONFIGURASI SUPER ADMIN
+              </span>
+              <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Perbaikan & Pemeliharaan Sistem</h1>
+              <p class="text-slate-600 text-sm mt-1">Pusat kendali perbaikan bug, reset database local storage, dan pengaturan parameter global aplikasi.</p>
+            </div>
+
+            <!-- GRID PERBAIKAN QUICK ACTIONS -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-xs flex flex-col justify-between space-y-4">
+                <div class="space-y-3">
+                  <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center font-bold text-lg">
+                    <i class="fa-solid fa-broom"></i>
+                  </div>
+                  <h3 class="font-extrabold text-slate-900 text-base">Bersihkan Cache & Notifikasi</h3>
+                  <p class="text-xs text-slate-600 leading-relaxed">Gunakan fitur ini jika dropdown notifikasi mengalami kendala atau penumpukan log lama.</p>
+                </div>
+                <button @click="repairNotifications" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs py-3 rounded-xl transition shadow-xs">
+                  <i class="fa-solid fa-wrench mr-1.5"></i> Perbaiki Notifikasi
+                </button>
+              </div>
+
+              <div class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-xs flex flex-col justify-between space-y-4">
+                <div class="space-y-3">
+                  <div class="w-11 h-11 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center font-bold text-lg">
+                    <i class="fa-solid fa-database"></i>
+                  </div>
+                  <h3 class="font-extrabold text-slate-900 text-base">Reset Master Database Local</h3>
+                  <p class="text-xs text-slate-600 leading-relaxed">Mengembalikan data Jabatan, Ragam Disabilitas, dan Lowongan ke status default lalu menyegarkan dari API.</p>
+                </div>
+                <button @click="resetDatabaseToDefault" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs py-3 rounded-xl transition shadow-xs">
+                  <i class="fa-solid fa-rotate-left mr-1.5"></i> Reset Ke Default
+                </button>
+              </div>
+
+              <div class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-xs flex flex-col justify-between space-y-4">
+                <div class="space-y-3">
+                  <div class="w-11 h-11 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center font-bold text-lg">
+                    <i class="fa-solid fa-toggle-on"></i>
+                  </div>
+                  <h3 class="font-extrabold text-slate-900 text-base">Mode Maintenance (Pemeliharaan)</h3>
+                  <p class="text-xs text-slate-600 leading-relaxed">
+                    Status Mode Pemeliharaan saat ini:
+                    <span :class="db.systemConfig.maintenanceMode ? 'bg-rose-100 text-rose-700 border-rose-200' : 'bg-emerald-100 text-emerald-700 border-emerald-200'" class="px-2 py-0.5 rounded font-extrabold border ml-1">
+                      {{ db.systemConfig.maintenanceMode ? 'AKTIF' : 'NON-AKTIF' }}
+                    </span>
+                  </p>
+                </div>
+                <button @click="toggleMaintenanceMode" class="w-full font-bold text-xs py-3 rounded-xl transition shadow-xs text-white" :class="db.systemConfig.maintenanceMode ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-purple-700 hover:bg-purple-800'">
+                  <i class="fa-solid fa-power-off mr-1.5"></i> {{ db.systemConfig.maintenanceMode ? 'Matikan Maintenance' : 'Aktifkan Mode Maintenance' }}
+                </button>
+              </div>
+            </div>
+
+            <!-- FORM PARAMETER KUOTA & REGULASI -->
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 sm:p-7 max-w-3xl">
+              <h3 class="font-extrabold text-slate-900 text-base border-b border-slate-100 pb-3.5 mb-5 flex items-center gap-2">
+                <i class="fa-solid fa-sliders text-amber-500"></i> Parameter Kuota Disabilitas Regulasi (UU No. 8 Tahun 2016)
+              </h3>
+              <form @submit.prevent="saveSystemConfig" class="space-y-6">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Kuota Minimal BUMN (%)</label>
+                    <input type="number" v-model.number="db.systemConfig.minQuotaBUMN" min="1" max="100" class="w-full p-3 border border-slate-300 rounded-xl text-sm bg-slate-50 focus:bg-white font-bold" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Kuota Minimal Swasta (%)</label>
+                    <input type="number" v-model.number="db.systemConfig.minQuotaSwasta" min="1" max="100" class="w-full p-3 border border-slate-300 rounded-xl text-sm bg-slate-50 focus:bg-white font-bold" />
+                  </div>
+                </div>
+                <button type="submit" class="bg-purple-700 text-white font-bold text-xs px-6 py-3 rounded-xl hover:bg-purple-800 transition flex items-center gap-2 shadow-md">
+                  <i class="fa-solid fa-floppy-disk"></i><span>Simpan Perubahan Parameter</span>
+                </button>
+              </form>
+            </div>
+          </section>
+
+          <!-- SUPER ADMIN TAB 3: KESEHATAN SERVER -->
+          <section v-if="currentUser.role === 'Super Admin' && activeTab === 'health'" class="space-y-6">
+            <div class="flex flex-wrap justify-between items-end gap-4">
+              <div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Pemantauan Infrastruktur Server</h1>
+                <p class="text-slate-600 text-sm mt-1">Status koneksi live backend Express.js / PostgreSQL dan metrik performa sistem.</p>
+              </div>
+              <button @click="refreshMetrics" class="bg-slate-900 text-white hover:bg-slate-800 text-xs font-bold px-4 py-2.5 rounded-xl transition flex items-center gap-2 shadow-xs">
+                <i class="fa-solid fa-rotate-right" :class="{ 'fa-spin': isRefreshing }" aria-hidden="true"></i><span>Cek Kesehatan API</span>
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+              <div class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase text-slate-500">Status Backend API</span>
+                  <span class="w-2.5 h-2.5 rounded-full animate-ping" :class="db.systemHealth.apiOnline ? 'bg-emerald-500' : 'bg-rose-500'"></span>
+                </div>
+                <p class="text-2xl font-black text-slate-900">{{ db.systemHealth.apiOnline ? '100% Online' : 'Offline' }}</p>
+                <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                  <div class="h-full rounded-full" :class="db.systemHealth.apiOnline ? 'bg-emerald-500' : 'bg-rose-500'" :style="{ width: db.systemHealth.apiOnline ? '100%' : '0%' }"></div>
+                </div>
+                <span class="text-xs font-bold block" :class="db.systemHealth.apiOnline ? 'text-emerald-700' : 'text-rose-700'">
+                  {{ db.systemHealth.apiMessage }}
+                </span>
+              </div>
+
+              <div class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase text-slate-500">Beban CPU Server</span>
+                  <i class="fa-solid fa-microchip text-blue-600"></i>
+                </div>
+                <p class="text-2xl font-black text-slate-900">{{ db.systemHealth.cpuLoad }}%</p>
+                <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                  <div class="bg-blue-600 h-full rounded-full transition-all duration-500" :style="{ width: db.systemHealth.cpuLoad + '%' }"></div>
+                </div>
+                <span class="text-xs text-slate-500 font-semibold block">Kapasitas Optimal</span>
+              </div>
+
+              <div class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase text-slate-500">Penggunaan RAM</span>
+                  <i class="fa-solid fa-memory text-purple-600"></i>
+                </div>
+                <p class="text-2xl font-black text-slate-900">{{ db.systemHealth.ramUsage }} GB <span class="text-sm font-bold text-slate-400">/ 32 GB</span></p>
+                <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                  <div class="bg-purple-600 h-full rounded-full transition-all duration-500" :style="{ width: ((db.systemHealth.ramUsage / 32) * 100) + '%' }"></div>
+                </div>
+                <span class="text-xs text-slate-500 font-semibold block">Alokasi Memori Stabil</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- SUPER ADMIN TAB 4: AUDIT LOGS -->
+          <section v-if="currentUser.role === 'Super Admin' && activeTab === 'audit_logs'" class="space-y-6">
+            <div>
+              <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Log Keamanan & Audit Trail (Monitoring Admin)</h1>
+              <p class="text-slate-600 text-sm mt-1">Fasilitas monitoring untuk mengawasi semua aktivitas dan riwayat operasional yang dilakukan oleh Admin di tingkat instansi.</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+              <div class="p-4 bg-slate-50/80 border-b border-slate-200 flex flex-wrap justify-between items-center gap-3">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold text-slate-700 uppercase mr-1">Filter Aktor:</span>
+                  <select v-model="auditRoleFilter" class="p-2 border border-slate-300 rounded-xl text-xs bg-white font-bold">
+                    <option value="ALL">Semua Aktor</option>
+                    <option value="Super Admin">Super Admin</option>
+                    <option value="Admin">Admin</option>
+                  </select>
+                </div>
+                <span class="text-xs font-bold text-slate-500">Total Rekaman: {{ filteredAuditLogs.length }} Log</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead class="bg-slate-100/80 border-b border-slate-200 text-[11px] text-slate-600 uppercase font-extrabold tracking-wider">
+                    <tr>
+                      <th class="p-3.5">Waktu (WIB)</th>
+                      <th class="p-3.5">Aktor</th>
+                      <th class="p-3.5">Aksi Aktivitas</th>
+                      <th class="p-3.5">Target Entitas / Detail</th>
+                      <th class="p-3.5">Alamat IP</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-200/80 font-mono">
+                    <tr v-for="audit in filteredAuditLogs" :key="audit.id" class="hover:bg-slate-50">
+                      <td class="p-3.5 text-slate-500">{{ audit.timestamp }}</td>
+                      <td class="p-3.5 font-bold text-slate-900">
+                        <span :class="actorBadgeClass(audit.role)" class="px-2 py-0.5 rounded-md text-[10px] mr-1.5">{{ audit.role }}</span>
+                        {{ audit.actor }}
+                      </td>
+                      <td class="p-3.5 font-bold" :class="actionColorClass(audit.action)">{{ audit.action }}</td>
+                      <td class="p-3.5 text-slate-700 font-sans">{{ audit.target }}</td>
+                      <td class="p-3.5 text-slate-500">{{ audit.ipAddress }}</td>
+                    </tr>
+                    <tr v-if="filteredAuditLogs.length === 0">
+                      <td colspan="5" class="p-10 text-center text-slate-500 font-sans">Belum ada riwayat aktivitas audit yang tercatat.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <!-- MODAL MANAJEMEN/TAMBAH/HAPUS MENU HRD DARI ADMIN -->
+      <div v-if="showAddHrdMenuModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 border border-slate-200 animate-modal">
+          <div class="flex justify-between items-center border-b border-slate-100 pb-3.5 mb-4">
+            <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-list-check text-blue-700"></i>
+              <span>Kelola Struktur Menu Dashboard HRD</span>
+            </h2>
+            <button @click="showAddHrdMenuModal = false" class="text-slate-400 hover:text-slate-800 p-1 rounded-lg hover:bg-slate-100 text-lg leading-none">&times;</button>
+          </div>
+
+          <!-- Tambah Menu Baru -->
+          <form @submit.prevent="addHrdMenu" class="space-y-3 mb-6 bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Tambah Menu Baru ke Dashboard HRD</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Judul Menu</label>
+                <input v-model="newHrdMenu.title" type="text" required placeholder="Contoh: Modul Pelatihan" class="w-full p-2.5 border border-slate-300 rounded-xl font-bold bg-white" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Key Identitas (Unik)</label>
+                <input v-model="newHrdMenu.key" type="text" required placeholder="Contoh: training" class="w-full p-2.5 border border-slate-300 rounded-xl font-mono bg-white" />
+              </div>
+            </div>
+            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2.5 rounded-xl transition shadow-xs">
+              <i class="fa-solid fa-plus mr-1"></i> Tambahkan Menu Baru
+            </button>
+          </form>
+
+          <!-- Daftar Menu Saat Ini (Bisa Dihapus) -->
+          <div class="space-y-2 text-xs">
+            <h3 class="font-extrabold text-slate-800 uppercase tracking-wider">Daftar Sub-Menu HRD Aktif</h3>
+            <div class="max-h-48 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl bg-white">
+              <div v-for="m in db.hrdSubMenus" :key="m.key" class="p-3 flex justify-between items-center hover:bg-slate-50">
+                <div>
+                  <span class="font-bold text-slate-900">{{ m.title }}</span>
+                  <span class="text-[10px] text-slate-400 font-mono ml-2">({{ m.key }})</span>
+                </div>
+                <button v-if="!['dashboard', 'ats', 'talents', 'profile'].includes(m.key)" @click="deleteHrdMenu(m.key)" class="px-2.5 py-1 bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold rounded-lg text-[10px] transition">
+                  <i class="fa-solid fa-trash mr-1"></i> Hapus
+                </button>
+                <span v-else class="text-[10px] text-slate-400 italic font-medium">Menu Core (Bawaan)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-6 text-right">
+            <button @click="showAddHrdMenuModal = false" class="px-5 py-2.5 bg-slate-900 text-white font-bold text-xs rounded-xl hover:bg-slate-800 transition">Selesai</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL FORM CRUD PENGISIAN POSISI / JABATAN (EDIT, WRITE, SAVE) -->
+      <div v-if="positionModal.show" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200 animate-modal">
+          <div class="flex justify-between items-center border-b border-slate-100 pb-3.5 mb-4">
+            <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-user-tie text-blue-700"></i>
+              <span>{{ positionModal.isEdit ? 'Edit Posisi / Jabatan Pekerjaan' : 'Tambah Posisi Jabatan Baru' }}</span>
+            </h2>
+            <button @click="positionModal.show = false" class="text-slate-400 hover:text-slate-800 p-1 rounded-lg hover:bg-slate-100 text-lg leading-none">&times;</button>
+          </div>
+
+          <form @submit.prevent="savePosition" class="space-y-4 text-xs">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Nama Posisi Jabatan <span class="text-rose-500">*</span></label>
+              <input v-model="positionForm.title" type="text" required placeholder="Contoh: Digital Marketing Specialist" class="w-full p-3 border border-slate-300 rounded-xl font-bold" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Kategori Sektor Industri <span class="text-rose-500">*</span></label>
+              <select v-model="positionForm.sector" required class="w-full p-3 border border-slate-300 rounded-xl font-bold bg-white">
+                <option value="Teknologi Informasi">Teknologi Informasi (IT)</option>
+                <option value="Perbankan & Keuangan">Perbankan & Keuangan</option>
+                <option value="Manufaktur & Pabrik">Manufaktur & Pabrik</option>
+                <option value="Administrasi & Layanan">Administrasi & Layanan</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Rekomendasi Ragam Disabilitas</label>
+              <input v-model="positionForm.recommendedDisability" type="text" placeholder="Contoh: Disabilitas Fisik (Daksa), Sensorik Rungu" class="w-full p-3 border border-slate-300 rounded-xl font-medium" />
+            </div>
+
+            <div class="mt-6 flex justify-end gap-2 pt-3 border-t border-slate-100">
+              <button type="button" @click="positionModal.show = false" class="px-4 py-2.5 border border-slate-300 rounded-xl font-bold hover:bg-slate-50 transition">Batal</button>
+              <button type="submit" class="px-5 py-2.5 bg-blue-700 text-white font-bold rounded-xl hover:bg-blue-800 shadow-sm transition">
+                <i class="fa-solid fa-floppy-disk mr-1"></i> Simpan (Save)
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- MODAL FORM RAGAM DISABILITAS (TERHUBUNG KE PEMBERI KERJA) -->
+      <div v-if="disabilityModal.show" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200 animate-modal">
+          <div class="flex justify-between items-center border-b border-slate-100 pb-3.5 mb-4">
+            <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-wheelchair text-emerald-600"></i>
+              <span>{{ disabilityModal.isEdit ? 'Edit Ragam Disabilitas' : 'Tambah Ragam Disabilitas Baru' }}</span>
+            </h2>
+            <button @click="disabilityModal.show = false" class="text-slate-400 hover:text-slate-800 p-1 rounded-lg hover:bg-slate-100 text-lg leading-none">&times;</button>
+          </div>
+
+          <form @submit.prevent="saveDisability" class="space-y-4 text-xs">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Nama Ragam Disabilitas <span class="text-rose-500">*</span></label>
+              <input v-model="disabilityForm.name" type="text" required placeholder="Contoh: Disabilitas Sensorik Netra (Low Vision)" class="w-full p-3 border border-slate-300 rounded-xl font-bold" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Deskripsi Singkat</label>
+              <textarea v-model="disabilityForm.description" rows="2" placeholder="Jelaskan karakteristik disabilitas..." class="w-full p-3 border border-slate-300 rounded-xl"></textarea>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Rekomendasi Akomodasi Khusus (Akan Terhubung ke HRD)</label>
+              <input v-model="disabilityForm.recommendedAccommodation" type="text" placeholder="Contoh: Screen Reader NVDA, Ramp Bidang Miring..." class="w-full p-3 border border-slate-300 rounded-xl font-medium" />
+            </div>
+
+            <div class="mt-6 flex justify-end gap-2 pt-3 border-t border-slate-100">
+              <button type="button" @click="disabilityModal.show = false" class="px-4 py-2.5 border border-slate-300 rounded-xl font-bold hover:bg-slate-50 transition">Batal</button>
+              <button type="submit" class="px-5 py-2.5 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 shadow-sm transition">
+                <i class="fa-solid fa-link mr-1"></i> Simpan & Hubungkan ke HRD
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- MODAL DETAIL PELAMAR & REKAPAN -->
+      <div v-if="selectedCandidate" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 border border-slate-200 animate-modal">
+          <div class="flex justify-between items-start border-b border-slate-100 pb-3.5 mb-4">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-2xl bg-slate-900 text-yellow-400 font-extrabold text-base flex items-center justify-center">
+                {{ selectedCandidate.name.charAt(0) }}
+              </div>
+              <div>
+                <h2 class="text-lg font-extrabold text-slate-900">{{ selectedCandidate.name }}</h2>
+                <p class="text-xs text-slate-500 font-mono">NIK: {{ selectedCandidate.nik }}</p>
+              </div>
+            </div>
+            <button @click="selectedCandidate = null" class="text-slate-400 hover:text-slate-800 p-1 rounded-lg hover:bg-slate-100 text-lg leading-none">&times;</button>
+          </div>
+          
+          <div class="space-y-4 text-sm">
+            <div class="grid grid-cols-2 gap-4 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
+              <div>
+                <p class="text-[11px] font-bold text-slate-500 uppercase">Ragam Disabilitas</p>
+                <p class="font-bold text-slate-900 text-xs mt-0.5">{{ selectedCandidate.disabilityCategory }}</p>
+              </div>
+              <div>
+                <p class="text-[11px] font-bold text-slate-500 uppercase">Pendidikan Terakhir</p>
+                <p class="font-bold text-slate-900 text-xs mt-0.5">{{ selectedCandidate.education }}</p>
+              </div>
+            </div>
+            <div>
+              <p class="text-xs font-bold text-slate-600 mb-1.5">Keahlian (Skills)</p>
+              <div class="flex gap-2 flex-wrap">
+                <span v-for="skill in selectedCandidate.skills.split(',')" :key="skill" class="px-2.5 py-1 bg-blue-50 border border-blue-200 text-blue-800 text-xs rounded-lg font-bold">{{ skill.trim() }}</span>
+              </div>
+            </div>
+            <div class="p-4 bg-amber-50/80 border border-amber-200 rounded-xl">
+              <p class="text-xs font-extrabold text-amber-900 mb-1"><i class="fa-solid fa-universal-access mr-1"></i> Kebutuhan Khusus / Akomodasi:</p>
+              <p class="text-xs text-amber-800 leading-relaxed">{{ selectedCandidate.accommodationNotes || 'Tidak ada catatan khusus.' }}</p>
+            </div>
+          </div>
+          
+          <div class="mt-6 text-right">
+            <button @click="selectedCandidate = null" class="px-5 py-2.5 bg-slate-900 text-white font-bold text-xs rounded-xl hover:bg-slate-800 transition">Tutup Detail</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL SUPER ADMIN: TAMBAH AKUN BARU -->
+      <div v-if="showAddUserModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 animate-modal">
+          <div class="flex justify-between items-center border-b border-slate-100 pb-3.5 mb-4">
+            <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-user-plus text-purple-700"></i><span>Buat Akun Pengguna Baru</span>
+            </h2>
+            <button @click="showAddUserModal = false" class="text-slate-400 hover:text-slate-800 p-1 rounded-lg hover:bg-slate-100 font-bold text-lg leading-none">&times;</button>
+          </div>
+          <form @submit.prevent="addUser" class="space-y-4 text-xs">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Nama Lengkap Pengguna</label>
+              <input type="text" v-model="newUser.name" required class="w-full p-3 border border-slate-300 rounded-xl font-semibold" placeholder="Contoh: Rina Disnaker" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Alamat Surel / Email Login</label>
+              <input type="email" v-model="newUser.email" required class="w-full p-3 border border-slate-300 rounded-xl font-mono" placeholder="rina.admin@sipadi-malang.id" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Penetapan Peran (Role Access)</label>
+              <select v-model="newUser.role" class="w-full p-3 border border-slate-300 rounded-xl font-bold bg-white">
+                <option value="Admin">Admin Disnaker (Akses Edit, Write, Save & HRD)</option>
+                <option value="Super Admin">Super Admin (Akses Tertinggi Root)</option>
+              </select>
+            </div>
+            <div class="flex justify-end space-x-2 pt-3 border-t border-slate-100">
+              <button type="button" @click="showAddUserModal = false" class="px-4 py-2.5 border border-slate-300 rounded-xl font-bold hover:bg-slate-50 transition">Batal</button>
+              <button type="submit" class="px-5 py-2.5 bg-purple-700 text-white rounded-xl font-bold hover:bg-purple-800 transition">Simpan Akun</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const { createApp, ref, reactive, computed, onMounted, onUnmounted, watch } = Vue;
+
+      const IS_LOCAL_DEV =
+        !window.location.hostname ||
+        window.location.hostname === "localhost" ||
+        window.location.hostname === "127.0.0.1" ||
+        window.location.protocol === "file:";
+
+      const getApiBaseUrl = () => {
+        // Lingkungan lokal (development / pengujian di browser)
+        if (IS_LOCAL_DEV) {
+          return "https://sipadi-backend.vercel.app/api/v1";
+        }
+
+        // Lingkungan produksi di domain sipadi-malang.id
+        return "https://sipadi-backend.vercel.app/api/v1";
+      };
+
+      const API_BASE_URL = getApiBaseUrl();
+      const API_ROOT_URL = API_BASE_URL.replace(/\/api\/v1$/, "");
+      const ASSET_BASE_URL = API_ROOT_URL;
+      const HEALTH_CHECK_URL = `${API_ROOT_URL}/health`;
+
+      const apiClient = async (endpoint, options = {}) => {
+        const token = localStorage.getItem("sipadi_super_token");
+        const headers = {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(options.headers || {}),
+        };
+
+        const config = {
+          method: options.method || "GET",
+          headers,
+        };
+
+        if (options.body !== undefined) {
+          config.body =
+            typeof options.body === "string"
+              ? options.body
+              : JSON.stringify(options.body);
+        }
+
+        const response = await fetch(`${API_BASE_URL}${endpoint}`, config);
+        const json = await response.json().catch(() => ({}));
+
+        if (response.status === 401) {
+          localStorage.removeItem("sipadi_super_token");
+          localStorage.removeItem("sipadi_super_session");
+        }
+
+        if (!response.ok || json.success === false) {
+          const msg =
+            json.message ||
+            (Array.isArray(json.errors) && json.errors[0]?.ariaMessage) ||
+            `HTTP Error ${response.status}`;
+          throw new Error(msg);
+        }
+
+        return json;
+      };
+
+      const defaultDb = {
+        usersList: [],
+        hrdSubMenus: [
+          { key: 'dashboard', title: 'Dashboard HRD' },
+          { key: 'ats', title: 'ATS Pencari Kerja' },
+          { key: 'talents', title: 'Talent Pool' },
+          { key: 'profile', title: 'Profil Perusahaan' }
+        ],
+        positionsList: [],
+        disabilitiesList: [],
+        jobsList: [],
+        candidatesList: [],
+        hiredEmployeesList: [],
+        systemConfig: { maintenanceMode: false, minQuotaBUMN: 2, minQuotaSwasta: 1 },
+        systemHealth: { apiOnline: true, apiMessage: "Uptime: 99.98%", cpuLoad: 18, ramUsage: 7.4 },
+        auditLogs: [],
+        notifications: [
+          { id: 1, title: "Control Center Siap", message: "Terhubung ke SIPADI Backend API (PostgreSQL).", time: "Baru Saja", read: false, type: "info" }
+        ]
+      };
+
+      const App = {
+        setup() {
+          const savedDb = localStorage.getItem('sipadi_super_db');
+          let db = reactive(savedDb ? JSON.parse(savedDb) : defaultDb);
+          
+          if (!Array.isArray(db.usersList)) db.usersList = [];
+          if (!Array.isArray(db.hrdSubMenus) || db.hrdSubMenus.length === 0) db.hrdSubMenus = defaultDb.hrdSubMenus;
+          if (!Array.isArray(db.positionsList)) db.positionsList = [];
+          if (!Array.isArray(db.disabilitiesList)) db.disabilitiesList = [];
+          if (!Array.isArray(db.notifications)) db.notifications = defaultDb.notifications;
+          if (!Array.isArray(db.jobsList)) db.jobsList = [];
+          if (!Array.isArray(db.candidatesList)) db.candidatesList = [];
+          if (!Array.isArray(db.hiredEmployeesList)) db.hiredEmployeesList = [];
+          if (!Array.isArray(db.auditLogs)) db.auditLogs = [];
+          if (!db.systemHealth) db.systemHealth = defaultDb.systemHealth;
+          if (!db.systemConfig) db.systemConfig = defaultDb.systemConfig;
+
+          const syncedHrdApplicants = ref([]);
+          const syncedCompanies = ref([]);
+          const isSyncing = ref(false);
+
+          const mapBackendJobStatusToSuper = (status) => {
+            const raw = String(status || '').trim().toUpperCase();
+            if (raw === 'DISETUJUI' || raw === 'APPROVED') return 'APPROVED';
+            if (raw === 'DITOLAK' || raw === 'REJECTED') return 'REJECTED';
+            return 'PENDING';
+          };
+
+          const mapSuperJobStatusToBackend = (status) => {
+            if (status === 'APPROVED') return 'Disetujui';
+            if (status === 'REJECTED') return 'Ditolak';
+            return 'Menunggu Validasi';
+          };
+
+          const mapAppStatusFromBackend = (status) => {
+            const map = {
+              REVIEW_BERKAS: 'Review Berkas',
+              UNDANGAN_WAWANCARA: 'Undangan Wawancara',
+              DITERIMA: 'Diterima',
+              DITOLAK: 'Ditolak'
+            };
+            return map[status] || status;
+          };
+
+          const mapBackendEmpStatusToSuper = (status) => {
+            if (status === 'DIBEKUKAN' || status === 'Dibekukan') return 'Dibekukan (HRD)';
+            if (status === 'DITANGGUHKAN_AUDIT' || status === 'Ditangguhkan Audit') return 'Ditangguhkan Audit';
+            return 'Aktif Bekerja';
+          };
+
+          // =========================================================================
+          // SINKRONISASI DATA LIVE DARI BACKEND EXPRESS / POSTGRESQL (/api/v1/...)
+          // =========================================================================
+          const fetchCompaniesFromApi = async () => {
+            try {
+              const res = await apiClient('/companies');
+              if (res && Array.isArray(res.data)) {
+                syncedCompanies.value = res.data;
+              }
+            } catch (err) {
+              console.warn('⚠️ [Admin Companies Fetch]:', err.message);
+            }
+          };
+
+          const fetchJobsFromApi = async () => {
+            try {
+              const res = await apiClient('/jobs');
+              if (res && Array.isArray(res.data)) {
+                db.jobsList = res.data.map((pJob) => {
+                  const rawCats = Array.isArray(pJob.disabilityCategories)
+                    ? pJob.disabilityCategories
+                    : [];
+                  const disLabel =
+                    rawCats
+                      .map((c) =>
+                        typeof c === 'string'
+                          ? c
+                          : c?.categoryName || c?.name || c?.category || c?.disabilityType || ''
+                      )
+                      .filter(Boolean)
+                      .join(', ') || 'Semua Ragam Disabilitas';
+
+                  return {
+                    id: pJob.id,
+                    portalJobId: pJob.id,
+                    company: pJob.company?.name || pJob.companyName || 'Perusahaan Mitra',
+                    title: pJob.title,
+                    disabilityType: disLabel,
+                    quota: pJob.quotaCount || 1,
+                    status: mapBackendJobStatusToSuper(pJob.status)
+                  };
+                });
+              }
+            } catch (err) {
+              console.warn('⚠️ [Admin Jobs Fetch]:', err.message);
+            }
+          };
+
+          const fetchTalentsFromApi = async () => {
+            try {
+              const res = await apiClient('/talents');
+              if (res && Array.isArray(res.data)) {
+                db.candidatesList = res.data.map((t) => ({
+                  id: t.id,
+                  portalTalentId: t.id,
+                  name: t.fullName || t.name || 'Pencari Kerja',
+                  nik: t.nik || t.phone || '-',
+                  disabilityCategory: t.disabilityType || 'Umum',
+                  education: t.education || '-',
+                  skills: Array.isArray(t.skills)
+                    ? t.skills.join(', ')
+                    : t.skills || t.disabilityType || '-',
+                  accommodationNotes:
+                    t.accommodationNotes || 'Tidak ada catatan khusus.'
+                }));
+              }
+            } catch (err) {
+              console.warn('⚠️ [Admin Talents Fetch]:', err.message);
+            }
+          };
+
+          const fetchApplicationsFromApi = async () => {
+            try {
+              const res = await apiClient('/applications/company');
+              if (res && Array.isArray(res.data)) {
+                syncedHrdApplicants.value = res.data.map((app) => {
+                  const profile = app.user?.userProfile;
+                  return {
+                    id: app.id,
+                    nik: profile?.nik || '',
+                    name: profile?.fullName || app.user?.email || 'Pelamar SIPADI',
+                    appliedJob: app.job?.title || 'Lowongan Kerja',
+                    disabilityType: profile?.disabilityType || 'Disabilitas',
+                    status: mapAppStatusFromBackend(app.status),
+                    assistiveTechUsed: profile?.disabilityType || '-',
+                    accommodationNotes:
+                      app.accommodationNotes || profile?.accommodationNotes || '-'
+                  };
+                });
+              }
+            } catch (err) {
+              console.warn('⚠️ [Admin Applications Fetch]:', err.message);
+            }
+          };
+
+          const fetchEmployeesFromApi = async () => {
+            try {
+              const res = await apiClient('/employees');
+              if (res && Array.isArray(res.data)) {
+                const companyMap = {};
+                syncedCompanies.value.forEach((c) => {
+                  companyMap[c.id] = c.name;
+                });
+
+                db.hiredEmployeesList = res.data.map((emp) => {
+                  const rawDate = emp.hireDate ? String(emp.hireDate) : '';
+                  const formattedDate = rawDate.includes('T')
+                    ? rawDate.split('T')[0]
+                    : rawDate || '-';
+
+                  return {
+                    id: emp.id,
+                    portalEmpId: emp.id,
+                    name: emp.fullName || emp.name || 'Pekerja Disabilitas',
+                    company:
+                      emp.company?.name ||
+                      companyMap[emp.companyId] ||
+                      'Perusahaan Mitra SIPADI',
+                    disabilityCategory:
+                      emp.disabilityType || 'Disabilitas Fisik (Daksa)',
+                    position: emp.position || 'Karyawan',
+                    hireDate: formattedDate,
+                    status: mapBackendEmpStatusToSuper(emp.status)
+                  };
+                });
+              }
+            } catch (err) {
+              console.warn('⚠️ [Admin Employees Fetch]:', err.message);
+            }
+          };
+
+          const fetchPositionsFromApi = async () => {
+            try {
+              const res = await apiClient('/admin/positions');
+              if (res && Array.isArray(res.data)) {
+                db.positionsList = res.data;
+              }
+            } catch (err) {
+              console.warn('⚠️ [Admin Positions Fetch]:', err.message);
+            }
+          };
+
+          const fetchDisabilitiesFromApi = async () => {
+            try {
+              const res = await apiClient('/admin/disabilities');
+              if (res && Array.isArray(res.data)) {
+                db.disabilitiesList = res.data;
+              }
+            } catch (err) {
+              console.warn('⚠️ [Admin Disabilities Fetch]:', err.message);
+            }
+          };
+
+          const fetchAdminUsersFromApi = async () => {
+            try {
+              const res = await apiClient('/admin/users');
+              if (res && Array.isArray(res.data)) {
+                db.usersList = res.data;
+              }
+            } catch (err) {
+              console.warn('⚠️ [Admin Users Fetch]:', err.message);
+            }
+          };
+
+          const fetchSystemConfigFromApi = async () => {
+            try {
+              const res = await apiClient('/admin/system-config');
+              if (res && res.data) {
+                db.systemConfig = {
+                  maintenanceMode: Boolean(res.data.maintenanceMode),
+                  minQuotaBUMN: Number(res.data.minQuotaBUMN ?? 2),
+                  minQuotaSwasta: Number(res.data.minQuotaSwasta ?? 1),
+                };
+              }
+            } catch (err) {
+              console.warn('⚠️ [System Config Fetch]:', err.message);
+            }
+          };
+
+          const syncAllFromBackend = async (showToast = false) => {
+            const token = localStorage.getItem('sipadi_super_token');
+            if (!token) return;
+
+            isSyncing.value = true;
+            try {
+              await fetchCompaniesFromApi();
+              await Promise.all([
+                fetchJobsFromApi(),
+                fetchTalentsFromApi(),
+                fetchApplicationsFromApi(),
+                fetchEmployeesFromApi(),
+                fetchPositionsFromApi(),
+                fetchDisabilitiesFromApi(),
+                fetchAdminUsersFromApi(),
+                fetchSystemConfigFromApi()
+              ]);
+              if (showToast) {
+                triggerToast('Seluruh data berhasil disinkronkan dari Backend API!', 'success');
+              }
+            } finally {
+              isSyncing.value = false;
+            }
+          };
+
+          watch(db, (newVal) => {
+            localStorage.setItem('sipadi_super_db', JSON.stringify(newVal));
+          }, { deep: true });
+
+          const savedSession = localStorage.getItem('sipadi_super_session');
+          let initSession = { isLoggedIn: false, currentUser: { name: "", role: "", email: "" } };
+          if (savedSession) {
+            try { initSession = JSON.parse(savedSession); } catch (e) {}
+          }
+          const session = reactive(initSession);
+          
+          watch(session, (newVal) => {
+            localStorage.setItem('sipadi_super_session', JSON.stringify(newVal));
+          }, { deep: true });
+
+          const isLoggedIn = computed(() => session.isLoggedIn && Boolean(localStorage.getItem('sipadi_super_token')));
+          const currentUser = computed(() => session.currentUser);
+
+          onMounted(() => {
+            if (isLoggedIn.value) {
+              syncAllFromBackend(false);
+            }
+          });
+
+          const isSidebarOpen = ref(false);
+          const activeTab = ref(isLoggedIn.value ? (session.currentUser.role === 'Super Admin' ? 'system_config' : 'lowongan') : 'login');
+          const activeHrdSubTab = ref('dashboard');
+          const isLoggingIn = ref(false);
+          const showPassword = ref(false);
+          const showNotificationDropdown = ref(false);
+          const showAddUserModal = ref(false);
+          const showAddHrdMenuModal = ref(false);
+          const isRefreshing = ref(false);
+
+          const selectedCandidate = ref(null);
+          const loginForm = reactive({ email: "admin@sipadi-malang.id", password: "", role: "Admin" });
+          const newUser = reactive({ name: "", email: "", role: "Admin" });
+          const newHrdMenu = reactive({ title: "", key: "" });
+
+          const quickFillLogin = (role, email, password = "password123") => {
+            loginForm.role = role;
+            loginForm.email = email;
+            loginForm.password = password;
+          };
+
+          const positionSearchQuery = ref("");
+          const positionModal = reactive({ show: false, isEdit: false, editId: null });
+          const positionForm = reactive({ title: "", sector: "Teknologi Informasi", accessRole: "Admin & HRD", recommendedDisability: "" });
+
+          const disabilityModal = reactive({ show: false, isEdit: false, editId: null });
+          const disabilityForm = reactive({ name: "", description: "", recommendedAccommodation: "" });
+
+          const userSearchQuery = ref("");
+          const jobSearchQuery = ref("");
+          const jobStatusFilter = ref("ALL");
+          const candidateSearchQuery = ref("");
+          const workerFilterStatus = ref("ALL");
+          const auditRoleFilter = ref("ALL");
+
+          const toast = reactive({ show: false, message: "", type: "info" });
+          const triggerToast = (msg, type = "info") => {
+            toast.message = msg;
+            toast.type = type;
+            toast.show = true;
+            setTimeout(() => { toast.show = false; }, 4000);
+          };
+
+          const currentTabTitle = computed(() => {
+            if (!isLoggedIn.value) return '';
+            const titles = {
+              jabatan: 'Pengisian Posisi / Jabatan Pekerjaan',
+              disabilitas: 'Kelola Ragam Disabilitas (Sinkron HRD)',
+              hrd_view: 'Akses & Kelola All Menu Pemberi Kerja (HRD)',
+              lowongan: 'Pengawasan & Verifikasi Lowongan Kerja',
+              pencari_kerja: 'Data Pencari Kerja Disabilitas',
+              monitoring_pekerja: 'Monitoring Pekerja Disabilitas',
+              users_manage: 'Kelola Akun Admin & Super Admin',
+              system_config: 'Perbaikan & Pengaturan Sistem',
+              health: 'Kesehatan Server',
+              audit_logs: 'Audit Trail Sistem'
+            };
+            return titles[activeTab.value] || 'Dashboard';
+          });
+
+          const currentHrdSubTabTitle = computed(() => {
+            const m = db.hrdSubMenus.find(x => x.key === activeHrdSubTab.value);
+            return m ? m.title : 'Modul HRD';
+          });
+
+          const uniqueSectorsCount = computed(() => new Set(db.positionsList.map(p => p.sector)).size);
+          const pendingJobsCount = computed(() => db.jobsList.filter(j => j.status === 'PENDING').length);
+          const approvedJobsCount = computed(() => db.jobsList.filter(j => j.status === 'APPROVED').length);
+          const rejectedJobsCount = computed(() => db.jobsList.filter(j => j.status === 'REJECTED').length);
+
+          const filteredPositions = computed(() => db.positionsList.filter(p =>
+            (p.title || '').toLowerCase().includes(positionSearchQuery.value.toLowerCase()) ||
+            (p.recommendedDisability && p.recommendedDisability.toLowerCase().includes(positionSearchQuery.value.toLowerCase()))
+          ));
+          const filteredUsers = computed(() => db.usersList.filter(u =>
+            (u.name || '').toLowerCase().includes(userSearchQuery.value.toLowerCase()) ||
+            (u.email || '').toLowerCase().includes(userSearchQuery.value.toLowerCase())
+          ));
+          
+          const filteredJobs = computed(() => {
+            return db.jobsList.filter(job => {
+              const matchesStatus = jobStatusFilter.value === "ALL" || job.status === jobStatusFilter.value;
+              const matchesSearch = (job.company || '').toLowerCase().includes(jobSearchQuery.value.toLowerCase()) || 
+                                    (job.title || '').toLowerCase().includes(jobSearchQuery.value.toLowerCase());
+              return matchesStatus && matchesSearch;
+            });
+          });
+
+          const filteredCandidates = computed(() => {
+            return db.candidatesList.filter(c => {
+              return (c.name || '').toLowerCase().includes(candidateSearchQuery.value.toLowerCase()) ||
+                     String(c.nik || '').includes(candidateSearchQuery.value);
+            });
+          });
+
+          const filteredWorkers = computed(() => {
+            return db.hiredEmployeesList.filter(emp => {
+              return workerFilterStatus.value === "ALL" || emp.status === workerFilterStatus.value;
+            });
+          });
+
+          const filteredAuditLogs = computed(() => {
+            return (db.auditLogs || []).filter(a => {
+              return auditRoleFilter.value === "ALL" || a.role === auditRoleFilter.value;
+            });
+          });
+
+          const unreadCount = computed(() => (db.notifications || []).filter(n => !n.read).length);
+
+          const recordAudit = (action, role, target) => {
+            if (!Array.isArray(db.auditLogs)) db.auditLogs = [];
+            db.auditLogs.unshift({
+              id: Date.now(),
+              timestamp: new Date().toLocaleTimeString('id-ID'),
+              actor: currentUser.value.name || "Admin",
+              role: role,
+              action: action,
+              target: target,
+              ipAddress: "127.0.0.1"
+            });
+          };
+
+          // VERIFIKASI PERUSAHAAN MITRA VIA PATCH /api/v1/admin/companies/:id/verify
+          const approveCompanyPartner = async (comp) => {
+            try {
+              await apiClient(`/admin/companies/${comp.id}/verify`, {
+                method: 'PATCH',
+                body: { status: 'Terverifikasi Disnaker' }
+              });
+              comp.status = "Terverifikasi Disnaker";
+              triggerToast(`Kemitraan perusahaan '${comp.name}' berhasil diverifikasi!`, "success");
+              recordAudit("VERIFY_COMPANY", currentUser.value.role, `Verifikasi mitra perusahaan ${comp.name}`);
+            } catch (err) {
+              triggerToast(err.message || "Gagal memverifikasi perusahaan mitra.", "error");
+            }
+          };
+
+          // VERIFIKASI LOWONGAN KERJA VIA PATCH /api/v1/jobs/:id/status
+          const requestVerifyJob = async (job, targetStatus) => {
+            const target = db.jobsList.find(j => j.id === job.id);
+            if (!target) return;
+
+            const oldStatus = target.status;
+            const backendStatus = mapSuperJobStatusToBackend(targetStatus);
+
+            try {
+              await apiClient(`/jobs/${target.id}/status`, {
+                method: 'PATCH',
+                body: { status: backendStatus }
+              });
+
+              target.status = targetStatus;
+              const statusText = targetStatus === 'APPROVED' ? 'Disetujui' : (targetStatus === 'REJECTED' ? 'Ditolak' : 'Menunggu Validasi');
+              const toastType = targetStatus === 'APPROVED' ? 'success' : (targetStatus === 'REJECTED' ? 'error' : 'warning');
+
+              triggerToast(`Lowongan '${target.title}' (${target.company}) berhasil diubah menjadi: ${statusText}`, toastType);
+              recordAudit("VERIFY_JOB", currentUser.value.role, `Ubah status lowongan ${target.title} (${target.company}) dari ${oldStatus} -> ${targetStatus}`);
+
+              if (!Array.isArray(db.notifications)) db.notifications = [];
+              db.notifications.unshift({
+                id: Date.now(),
+                title: "Status Lowongan Diperbarui",
+                message: `Lowongan ${target.title} (${target.company}) telah diubah menjadi ${statusText}.`,
+                time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + " WIB",
+                read: false,
+                type: targetStatus === 'APPROVED' ? 'info' : 'warning'
+              });
+            } catch (err) {
+              triggerToast(err.message || "Gagal memperbarui status lowongan ke server.", "error");
+            }
+          };
+
+          // AUDIT & MONITORING PEKERJA DISABILITAS VIA PATCH /api/v1/employees/:id/toggle-status
+          const requestToggleEmployeeStatus = async (employee) => {
+            const target = db.hiredEmployeesList.find(e => e.id === employee.id);
+            if (!target) return;
+
+            const oldStatus = target.status;
+            try {
+              const res = await apiClient(`/employees/${target.id}/toggle-status`, {
+                method: 'PATCH'
+              });
+
+              const newStatus = res?.data?.status
+                ? mapBackendEmpStatusToSuper(res.data.status)
+                : (target.status === 'Aktif Bekerja' ? 'Dibekukan (HRD)' : 'Aktif Bekerja');
+              target.status = newStatus;
+
+              const isSuspended = newStatus !== 'Aktif Bekerja';
+              triggerToast(`Status pekerja '${target.name}' di ${target.company} kini: ${newStatus}`, isSuspended ? 'warning' : 'success');
+              recordAudit("AUDIT_WORKER_STATUS", currentUser.value.role, `Ubah status pekerja ${target.name} (${target.company}) dari ${oldStatus} -> ${newStatus}`);
+
+              if (!Array.isArray(db.notifications)) db.notifications = [];
+              db.notifications.unshift({
+                id: Date.now(),
+                title: "Audit Pekerja Disnaker",
+                message: `Pekerja ${target.name} (${target.company}) telah diubah statusnya menjadi ${newStatus}.`,
+                time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + " WIB",
+                read: false,
+                type: isSuspended ? 'warning' : 'info'
+              });
+            } catch (err) {
+              triggerToast(err.message || "Gagal mengubah status pekerja ke server.", "error");
+            }
+          };
+
+          // MANAJEMEN MENU HRD OLEH ADMIN
+          const addHrdMenu = () => {
+            const cleanKey = newHrdMenu.key.trim().toLowerCase().replace(/\s+/g, '_');
+            if (db.hrdSubMenus.some(m => m.key === cleanKey)) {
+              triggerToast("Key menu sudah ada! Gunakan key lain.", "error");
+              return;
+            }
+            db.hrdSubMenus.push({ key: cleanKey, title: newHrdMenu.title });
+            triggerToast(`Menu HRD '${newHrdMenu.title}' berhasil ditambahkan!`, "success");
+            recordAudit("ADD_HRD_MENU", currentUser.value.role, `Menambah menu HRD: ${newHrdMenu.title}`);
+            newHrdMenu.title = "";
+            newHrdMenu.key = "";
+          };
+
+          const deleteHrdMenu = (key) => {
+            db.hrdSubMenus = db.hrdSubMenus.filter(m => m.key !== key);
+            if (activeHrdSubTab.value === key) activeHrdSubTab.value = 'dashboard';
+            triggerToast("Menu HRD berhasil dihapus.", "info");
+            recordAudit("DELETE_HRD_MENU", currentUser.value.role, `Menghapus menu HRD key: ${key}`);
+          };
+
+          // FITUR NOTIFIKASI & SISTEM (TERSIMPAN KE POSTGRESQL)
+          const toggleNotifications = () => { showNotificationDropdown.value = !showNotificationDropdown.value; };
+          const markAllAsRead = () => { db.notifications.forEach(n => n.read = true); triggerToast("Semua notifikasi dibaca.", "success"); };
+          const clearNotifications = () => { db.notifications = []; triggerToast("Notifikasi dibersihkan.", "info"); };
+          const repairNotifications = () => {
+            db.notifications = [{ id: Date.now(), title: "System Ready", message: "Cache notifikasi berhasil direpair.", time: "Baru Saja", read: false, type: "info" }];
+            triggerToast("Cache Notifikasi Berhasil Diperbaiki!", "success");
+          };
+          const resetDatabaseToDefault = async () => {
+            if (confirm("Reset cache lokal dan sinkronkan ulang data dari Backend API?")) {
+              localStorage.removeItem('sipadi_super_db');
+              Object.assign(db, defaultDb);
+              await syncAllFromBackend(false);
+              triggerToast("Cache direset & data disegarkan dari API!", "warning");
+            }
+          };
+          const toggleMaintenanceMode = async () => {
+            const nextMode = !db.systemConfig.maintenanceMode;
+            try {
+              await apiClient('/admin/system-config', {
+                method: 'PATCH',
+                body: { maintenanceMode: nextMode }
+              });
+              db.systemConfig.maintenanceMode = nextMode;
+              recordAudit("TOGGLE_MAINTENANCE", currentUser.value.role, `Mode Maintenance diubah menjadi ${nextMode ? 'AKTIF' : 'NON-AKTIF'}`);
+              triggerToast(`Mode Maintenance ${nextMode ? 'AKTIF' : 'NON-AKTIF'} (tersimpan di PostgreSQL).`, "warning");
+            } catch (err) {
+              triggerToast(err.message || "Gagal memperbarui mode maintenance.", "error");
+            }
+          };
+          const saveSystemConfig = async () => {
+            try {
+              await apiClient('/admin/system-config', {
+                method: 'PATCH',
+                body: {
+                  minQuotaBUMN: db.systemConfig.minQuotaBUMN,
+                  minQuotaSwasta: db.systemConfig.minQuotaSwasta
+                }
+              });
+              recordAudit("UPDATE_SYSTEM_CONFIG", currentUser.value.role, `Update kuota regulasi BUMN ${db.systemConfig.minQuotaBUMN}%, Swasta ${db.systemConfig.minQuotaSwasta}%`);
+              triggerToast("Parameter regulasi kuota berhasil disimpan ke PostgreSQL!", "success");
+            } catch (err) {
+              triggerToast(err.message || "Gagal menyimpan parameter regulasi.", "error");
+            }
+          };
+
+          // CRUD JABATAN VIA /api/v1/admin/positions (POSTGRESQL)
+          const openPositionModal = (pos) => {
+            if (pos) {
+              positionModal.isEdit = true;
+              positionModal.editId = pos.id;
+              positionForm.title = pos.title;
+              positionForm.sector = pos.sector;
+              positionForm.recommendedDisability = pos.recommendedDisability || "";
+            } else {
+              positionModal.isEdit = false;
+              positionModal.editId = null;
+              positionForm.title = "";
+              positionForm.sector = "Teknologi Informasi";
+              positionForm.recommendedDisability = "";
+            }
+            positionModal.show = true;
+          };
+          const savePosition = async () => {
+            try {
+              if (positionModal.isEdit) {
+                const res = await apiClient(`/admin/positions/${positionModal.editId}`, {
+                  method: 'PATCH',
+                  body: {
+                    title: positionForm.title,
+                    sector: positionForm.sector,
+                    recommendedDisability: positionForm.recommendedDisability
+                  }
+                });
+                const idx = db.positionsList.findIndex(p => p.id === positionModal.editId);
+                if (idx !== -1 && res.data) db.positionsList[idx] = res.data;
+                recordAudit("UPDATE_POSITION", currentUser.value.role, `Edit jabatan ${positionForm.title}`);
+              } else {
+                const res = await apiClient('/admin/positions', {
+                  method: 'POST',
+                  body: {
+                    title: positionForm.title,
+                    sector: positionForm.sector,
+                    accessRole: "Admin & HRD",
+                    recommendedDisability: positionForm.recommendedDisability
+                  }
+                });
+                if (res.data) db.positionsList.unshift(res.data);
+                recordAudit("CREATE_POSITION", currentUser.value.role, `Tambah jabatan baru ${positionForm.title}`);
+              }
+              positionModal.show = false;
+              triggerToast("Jabatan berhasil disimpan ke PostgreSQL!", "success");
+            } catch (err) {
+              triggerToast(err.message || "Gagal menyimpan data jabatan.", "error");
+            }
+          };
+          const deletePosition = async (id) => {
+            try {
+              await apiClient(`/admin/positions/${id}`, { method: 'DELETE' });
+              db.positionsList = db.positionsList.filter(p => p.id !== id);
+              recordAudit("DELETE_POSITION", currentUser.value.role, `Hapus jabatan ID ${id}`);
+              triggerToast("Jabatan dihapus dari PostgreSQL.", "success");
+            } catch (err) {
+              triggerToast(err.message || "Gagal menghapus jabatan.", "error");
+            }
+          };
+
+          // CRUD RAGAM DISABILITAS VIA /api/v1/admin/disabilities (POSTGRESQL)
+          const openDisabilityModal = (dis) => {
+            if (dis) {
+              disabilityModal.isEdit = true;
+              disabilityModal.editId = dis.id;
+              disabilityForm.name = dis.name;
+              disabilityForm.description = dis.description || "";
+              disabilityForm.recommendedAccommodation = dis.recommendedAccommodation || "";
+            } else {
+              disabilityModal.isEdit = false;
+              disabilityModal.editId = null;
+              disabilityForm.name = "";
+              disabilityForm.description = "";
+              disabilityForm.recommendedAccommodation = "";
+            }
+            disabilityModal.show = true;
+          };
+          const saveDisability = async () => {
+            try {
+              if (disabilityModal.isEdit) {
+                const res = await apiClient(`/admin/disabilities/${disabilityModal.editId}`, {
+                  method: 'PATCH',
+                  body: {
+                    name: disabilityForm.name,
+                    description: disabilityForm.description,
+                    recommendedAccommodation: disabilityForm.recommendedAccommodation
+                  }
+                });
+                const idx = db.disabilitiesList.findIndex(d => d.id === disabilityModal.editId);
+                if (idx !== -1 && res.data) db.disabilitiesList[idx] = res.data;
+                recordAudit("UPDATE_DISABILITY", currentUser.value.role, `Edit ragam disabilitas ${disabilityForm.name}`);
+              } else {
+                const res = await apiClient('/admin/disabilities', {
+                  method: 'POST',
+                  body: {
+                    name: disabilityForm.name,
+                    description: disabilityForm.description,
+                    recommendedAccommodation: disabilityForm.recommendedAccommodation
+                  }
+                });
+                if (res.data) db.disabilitiesList.push(res.data);
+                recordAudit("CREATE_DISABILITY", currentUser.value.role, `Tambah ragam disabilitas ${disabilityForm.name}`);
+              }
+              disabilityModal.show = false;
+              triggerToast("Ragam disabilitas berhasil disimpan ke PostgreSQL!", "success");
+            } catch (err) {
+              triggerToast(err.message || "Gagal menyimpan ragam disabilitas.", "error");
+            }
+          };
+          const deleteDisability = async (id) => {
+            try {
+              await apiClient(`/admin/disabilities/${id}`, { method: 'DELETE' });
+              db.disabilitiesList = db.disabilitiesList.filter(d => d.id !== id);
+              recordAudit("DELETE_DISABILITY", currentUser.value.role, `Hapus ragam disabilitas ID ${id}`);
+              triggerToast("Ragam disabilitas dihapus dari PostgreSQL.", "success");
+            } catch (err) {
+              triggerToast(err.message || "Gagal menghapus ragam disabilitas.", "error");
+            }
+          };
+
+          // LOGIN & OTENTIKASI SISTEM VIA POST /api/v1/auth/login
+          const handleLogin = async () => {
+            isLoggingIn.value = true;
+            try {
+              const res = await fetch(`${API_BASE_URL}/auth/login`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  email: loginForm.email.trim(),
+                  password: loginForm.password
+                })
+              });
+
+              const json = await res.json().catch(() => ({}));
+              if (!res.ok || json.success === false || !json.data?.token) {
+                throw new Error(json.message || "Email atau kata sandi tidak sesuai.");
+              }
+
+              const backendUser = json.data.user || {};
+              let resolvedRole = backendUser.role;
+              if (!resolvedRole && json.data.token) {
+                try {
+                  const payload = JSON.parse(atob(json.data.token.split('.')[1]));
+                  resolvedRole = payload.role;
+                } catch (e) {}
+              }
+
+              if (resolvedRole !== 'ADMIN') {
+                throw new Error("Akses ditolak: Akun ini tidak memiliki hak akses Admin Disnaker.");
+              }
+
+              localStorage.setItem('sipadi_super_token', json.data.token);
+
+              const displayName =
+                backendUser.userProfile?.fullName ||
+                (loginForm.role === 'Super Admin' ? 'Super Admin SIPADI' : 'Admin Disnaker');
+
+              session.isLoggedIn = true;
+              session.currentUser = {
+                name: displayName,
+                role: loginForm.role,
+                email: backendUser.email || loginForm.email.trim()
+              };
+
+              await syncAllFromBackend(false);
+              changeTab(loginForm.role === 'Super Admin' ? 'system_config' : 'lowongan');
+              recordAudit("LOGIN_SUCCESS", loginForm.role, `Login API ${session.currentUser.email}`);
+              triggerToast(`Selamat datang, ${displayName}!`, "success");
+            } catch (err) {
+              triggerToast(err.message || "Gagal masuk ke sistem.", "error");
+            } finally {
+              isLoggingIn.value = false;
+            }
+          };
+
+          const requestLogout = () => {
+            localStorage.removeItem('sipadi_super_token');
+            session.isLoggedIn = false;
+            session.currentUser = { name: "", role: "", email: "" };
+            changeTab('login');
+            triggerToast("Anda telah keluar.", "info");
+          };
+
+          const changeTab = (tabName) => {
+            activeTab.value = tabName;
+            isSidebarOpen.value = false;
+            if (['jabatan', 'disabilitas', 'lowongan', 'hrd_view', 'pencari_kerja', 'monitoring_pekerja', 'users_manage', 'system_config'].includes(tabName)) {
+              syncAllFromBackend(false);
+            }
+          };
+
+          const sidebarTabClass = (tabName) => activeTab.value === tabName
+            ? "w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-yellow-400 text-slate-900 font-extrabold text-xs transition shadow-md"
+            : "w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-white/10 hover:text-white font-semibold text-xs transition";
+
+          const openCandidateDetail = (c) => { selectedCandidate.value = c; };
+
+          // MANAJEMEN AKUN ADMIN VIA /api/v1/admin/users (POSTGRESQL)
+          const addUser = async () => {
+            try {
+              const res = await apiClient('/admin/users', {
+                method: 'POST',
+                body: {
+                  name: newUser.name,
+                  email: newUser.email,
+                  role: newUser.role
+                }
+              });
+              if (res.data) db.usersList.push(res.data);
+              recordAudit("CREATE_ADMIN_USER", currentUser.value.role, `Buat akun admin baru ${newUser.email}`);
+              showAddUserModal.value = false;
+              newUser.name = "";
+              newUser.email = "";
+              triggerToast(res.message || "Akun admin baru tersimpan di PostgreSQL!", "success");
+            } catch (err) {
+              triggerToast(err.message || "Gagal membuat akun admin.", "error");
+            }
+          };
+          const requestDeleteUser = async (u) => {
+            try {
+              await apiClient(`/admin/users/${u.id}`, { method: 'DELETE' });
+              db.usersList = db.usersList.filter(x => x.id !== u.id);
+              recordAudit("DELETE_ADMIN_USER", currentUser.value.role, `Hapus akun ${u.email}`);
+              triggerToast("Akun admin dihapus dari PostgreSQL.", "info");
+            } catch (err) {
+              triggerToast(err.message || "Gagal menghapus akun.", "error");
+            }
+          };
+          const requestToggleUserStatus = async (u) => {
+            try {
+              const res = await apiClient(`/admin/users/${u.id}/toggle-status`, { method: 'PATCH' });
+              u.active = res.data ? res.data.active : !u.active;
+              recordAudit("TOGGLE_ADMIN_USER", currentUser.value.role, `Ubah status akun ${u.email}`);
+              triggerToast(res.message || "Status akun diperbarui.", "info");
+            } catch (err) {
+              triggerToast(err.message || "Gagal mengubah status akun.", "error");
+            }
+          };
+
+          const refreshMetrics = async () => {
+            isRefreshing.value = true;
+            try {
+              const res = await fetch(HEALTH_CHECK_URL);
+              const json = await res.json();
+              db.systemHealth.apiOnline = Boolean(res.ok && json.success);
+              db.systemHealth.apiMessage = json.message || "API Online";
+              db.systemHealth.cpuLoad = Math.floor(Math.random() * 20) + 10;
+              db.systemHealth.ramUsage = (Math.random() * 2 + 6).toFixed(1);
+              triggerToast("Status kesehatan backend API berhasil diperiksa.", "success");
+           } catch (err) {
+              db.systemHealth.apiOnline = false;
+              db.systemHealth.apiMessage = `Tidak dapat terhubung ke server API (${API_ROOT_URL})`;
+              triggerToast("Backend API tidak merespons.", "error");
+            } finally {
+              isRefreshing.value = false;
+            }
+          };
+
+          const roleBadgeClass = (role) => role === 'Super Admin' ? 'bg-purple-100 text-purple-800 border border-purple-200' : 'bg-blue-100 text-blue-800 border border-blue-200';
+          const actorBadgeClass = (role) => role === 'Super Admin' ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800';
+
+          return {
+            db, syncedHrdApplicants, syncedCompanies, isSyncing, syncAllFromBackend, approveCompanyPartner,
+            isLoggedIn, currentUser, isSidebarOpen, activeTab, activeHrdSubTab,
+            isLoggingIn, showPassword, loginForm, quickFillLogin, showNotificationDropdown, showAddUserModal, showAddHrdMenuModal, isRefreshing,
+            userSearchQuery, jobSearchQuery, candidateSearchQuery, workerFilterStatus, auditRoleFilter, newUser, newHrdMenu,
+            positionSearchQuery, positionModal, positionForm, openPositionModal, savePosition, deletePosition,
+            disabilityModal, disabilityForm, openDisabilityModal, saveDisability, deleteDisability,
+            jobStatusFilter, selectedCandidate, currentTabTitle, currentHrdSubTabTitle, unreadCount,
+            uniqueSectorsCount, pendingJobsCount, approvedJobsCount, rejectedJobsCount,
+            toggleNotifications, markAllAsRead, clearNotifications, repairNotifications, resetDatabaseToDefault,
+            toggleMaintenanceMode, saveSystemConfig, addHrdMenu, deleteHrdMenu, requestVerifyJob, requestToggleEmployeeStatus,
+            filteredPositions, filteredUsers, filteredJobs, filteredCandidates, filteredWorkers, filteredAuditLogs,
+            handleLogin, requestLogout, changeTab, sidebarTabClass, openCandidateDetail, addUser, requestDeleteUser, requestToggleUserStatus, refreshMetrics,
+            roleBadgeClass, actorBadgeClass, actionColorClass: () => 'text-emerald-700', toast, triggerToast
+          };
+        }
+      };
+
+      createApp(App).mount("#app");
+    </script>
+  </body>
+</html>
