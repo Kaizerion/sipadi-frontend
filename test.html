@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="id" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SIPADI - Portal Utama Disnaker Kabupaten Malang</title>
+
+    <!-- Google Fonts: Inter (Simple Light UI) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Tailwind CSS v4 Browser CDN -->
+    <script src="https://unpkg.com/@tailwindcss/browser@4"></script>
+
+    <!-- Vue 3 CDN -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+
+    <!-- Font Awesome Icons -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+
+    <style type="text/tailwindcss">
+      @theme {
+        --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      }
+
+      [v-cloak] {
+        display: none;
+      }
+
+      /* Focus Ring Accessibility Rule (WCAG 2.1 Level AAA) */
+      *:focus-visible {
+        outline: 3px solid #2563eb !important;
+        outline-offset: 2px !important;
+      }
+
+      /* High Contrast Mode Styles (UX Portal SIPADI) */
+      body.high-contrast,
+      body.high-contrast *:not(img):not(.hc-overlay) {
+        background-color: #000000 !important;
+        color: #fde047 !important;
+        border-color: #fde047 !important;
+        box-shadow: none !important;
+        text-shadow: none !important;
+      }
+      body.high-contrast .hc-overlay {
+        background: transparent !important;
+        border: none !important;
+      }
+      body.high-contrast img {
+        opacity: 0.8;
+        filter: grayscale(30%) contrast(120%);
+      }
+      body.high-contrast a {
+        color: #60a5fa !important;
+        text-decoration: underline !important;
+      }
+      body.high-contrast button,
+      body.high-contrast .border-hc {
+        border: 2px solid #fde047 !important;
+      }
+      body.high-contrast aside {
+        border-left: 2px solid #fde047 !important;
+      }
+    </style>
+  </head>
+  <body
+    class="bg-gray-50 font-sans text-gray-900 min-h-screen antialiased selection:bg-blue-600 selection:text-white"
+  >
+    <div
+      id="app"
+      v-cloak
+      :class="fontSizeClass"
+      class="flex flex-col min-h-screen relative overflow-x-hidden"
+    >
+      <!-- ARIA LIVE REGION FOR SCREEN READERS -->
+      <div aria-live="polite" class="sr-only">{{ ariaAnnouncement }}</div>
+
+      <!-- ================= FLOATING HEADER NAVBAR (SOLID WHITE, TANPA GLASSMORPHISM) ================= -->
+      <header class="sticky top-3 z-40 w-full px-4 sm:px-6 pt-2">
+        <div class="mx-auto max-w-6xl">
+          <div
+            class="relative flex h-16 items-center justify-between gap-3 rounded-2xl bg-white px-4 shadow-md shadow-gray-200/70 border border-gray-200 transition-colors duration-300"
+          >
+            <!-- Logo & Brand -->
+            <a
+              href="#"
+              class="flex items-center gap-3 group"
+              aria-label="Beranda SIPADI Disnaker Kabupaten Malang"
+            >
+              <div
+                class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-xs border-hc"
+              >
+                <i class="fa-solid fa-universal-access text-lg"></i>
+              </div>
+              <div>
+                <span
+                  class="block text-base font-extrabold tracking-tight text-gray-900 leading-none"
+                >
+                  SIPADI
+                </span>
+                <span
+                  class="mt-1 block text-[11px] font-medium text-gray-500 hidden sm:block"
+                >
+                  Dinas Tenaga Kerja Kab. Malang
+                </span>
+              </div>
+            </a>
+
+            <!-- Desktop Quick Nav -->
+            <nav class="hidden lg:flex items-center gap-6 text-sm font-medium">
+              <a
+                href="#berita"
+                class="text-gray-600 transition hover:text-gray-900"
+                >Beranda</a
+              >
+              <a
+                href="#portals"
+                class="text-gray-600 transition hover:text-gray-900"
+                >Akses Portal</a
+              >
+              <a
+                href="#layanan"
+                class="text-gray-600 transition hover:text-gray-900"
+                >Layanan Inklusif</a
+              >
+              <a
+                href="#kontak"
+                class="text-gray-600 transition hover:text-gray-900"
+                >Pusat Bantuan</a
+              >
+            </nav>
+
+            <!-- Aksesibilitas & Sidebar Menu Trigger (UX SIPADI) -->
+            <div class="flex items-center gap-2">
+              <!-- Voice Toggle -->
+              <button
+                @click="toggleVoice"
+                class="px-3 py-2 text-xs rounded-xl font-semibold transition flex items-center gap-1.5 border-hc shadow-2xs"
+                :class="isVoiceActive ? 'bg-emerald-600 text-white border border-emerald-600 ring-2 ring-emerald-300' : 'bg-gray-100 text-gray-800 border border-gray-200 hover:bg-gray-200'"
+                :aria-pressed="isVoiceActive"
+              >
+                <i class="fa-solid fa-volume-high text-sm"></i>
+                <span class="hidden sm:inline"
+                  >{{ isVoiceActive ? 'Suara ON' : 'Suara OFF' }}</span
+                >
+              </button>
+
+              <!-- Contrast Toggle -->
+              <button
+                @click="toggleHighContrast"
+                class="px-3 py-2 text-xs bg-gray-900 text-yellow-300 rounded-xl font-semibold hover:bg-gray-800 transition border-hc shadow-2xs flex items-center gap-1.5"
+                :aria-pressed="isHighContrast"
+              >
+                <i class="fa-solid fa-eye text-sm"></i>
+                <span class="hidden sm:inline">Kontras</span>
+              </button>
+
+              <div class="h-6 w-px bg-gray-200 mx-0.5"></div>
+
+              <!-- Hamburger Trigger Sidebar -->
+              <button
+                @click="isSidebarOpen = true"
+                class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-sm transition border-hc flex items-center gap-2"
+                aria-label="Buka Menu Navigasi"
+              >
+                <span class="hidden sm:inline text-xs tracking-wide">Menu</span>
+                <i class="fa-solid fa-bars text-base"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- ========================================================= -->
+      <!-- SLIDING SIDEBAR MENU (OFFCANVAS UX SIPADI)                -->
+      <!-- ========================================================= -->
+      <div
+        v-if="isSidebarOpen"
+        @click="isSidebarOpen = false"
+        class="fixed inset-0 bg-gray-900/60 z-50 transition-opacity"
+      ></div>
+
+      <aside
+        class="fixed top-0 right-0 h-full w-80 max-w-[85vw] bg-white shadow-2xl z-50 transform transition-transform duration-300 ease-out flex flex-col border-l border-gray-200"
+        :class="[isSidebarOpen ? 'translate-x-0' : 'translate-x-full', isHighContrast ? 'bg-black border-yellow-400' : 'bg-white']"
+        aria-label="Menu Sidebar"
+      >
+        <!-- Sidebar Header -->
+        <div
+          class="p-5 border-b flex justify-between items-center"
+          :class="isHighContrast ? 'border-yellow-400' : 'border-gray-100'"
+        >
+          <span
+            class="font-extrabold text-base tracking-tight"
+            :class="isHighContrast ? 'text-yellow-400' : 'text-gray-900'"
+            >Navigasi & Aksesibilitas</span
+          >
+          <button
+            @click="isSidebarOpen = false"
+            class="w-8 h-8 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 border-hc transition"
+            aria-label="Tutup Menu"
+          >
+            <i class="fa-solid fa-xmark text-lg"></i>
+          </button>
+        </div>
+
+        <!-- Sidebar Content -->
+        <div class="flex-1 overflow-y-auto p-5 space-y-6">
+          <!-- Navigation Links -->
+          <div class="space-y-1.5">
+            <p
+              class="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-3 px-1"
+            >
+              Menu Halaman
+            </p>
+            <a
+              href="#"
+              @click="isSidebarOpen = false"
+              class="flex items-center gap-3 px-4 py-3 rounded-xl font-semibold text-sm hover:bg-blue-50 hover:text-blue-700 transition border-hc text-gray-800"
+            >
+              <i class="fa-solid fa-house w-5 text-center text-base"></i> Beranda
+              Utama
+            </a>
+            <a
+              href="#layanan"
+              @click="isSidebarOpen = false"
+              class="flex items-center gap-3 px-4 py-3 rounded-xl font-semibold text-sm hover:bg-blue-50 hover:text-blue-700 transition border-hc text-gray-800"
+            >
+              <i
+                class="fa-solid fa-hand-holding-heart w-5 text-center text-base"
+              ></i>
+              Layanan Inklusif
+            </a>
+            <a
+              href="#berita"
+              @click="isSidebarOpen = false"
+              class="flex items-center gap-3 px-4 py-3 rounded-xl font-semibold text-sm hover:bg-blue-50 hover:text-blue-700 transition border-hc text-gray-800"
+            >
+              <i class="fa-solid fa-newspaper w-5 text-center text-base"></i>
+              Info & Berita Terkini
+            </a>
+            <a
+              href="#kontak"
+              @click="isSidebarOpen = false"
+              class="flex items-center gap-3 px-4 py-3 rounded-xl font-semibold text-sm hover:bg-blue-50 hover:text-blue-700 transition border-hc text-gray-800"
+            >
+              <i class="fa-solid fa-headset w-5 text-center text-base"></i> Pusat
+              Bantuan
+            </a>
+            <a
+              href="#portals"
+              @click="isSidebarOpen = false"
+              class="flex items-center gap-3 px-4 py-3 rounded-xl font-semibold text-sm bg-blue-50 text-blue-700 hover:bg-blue-100 transition border-hc mt-2"
+            >
+              <i
+                class="fa-solid fa-right-to-bracket w-5 text-center text-base"
+              ></i>
+              Masuk / Pendaftaran
+            </a>
+          </div>
+
+          <!-- Font Size Controls -->
+          <div
+            class="pt-5 border-t"
+            :class="isHighContrast ? 'border-yellow-400/30' : 'border-gray-200'"
+          >
+            <p
+              class="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-3 px-1"
+            >
+              Pengaturan Ukuran Teks
+            </p>
+            <div
+              class="flex items-center border border-gray-200 rounded-xl overflow-hidden border-hc bg-gray-50 shadow-2xs"
+            >
+              <button
+                @click="setFontSize('text-sm', 'Ukuran teks diperkecil')"
+                class="flex-1 py-2.5 font-bold text-xs hover:bg-gray-200 transition"
+                :class="fontSizeClass === 'text-sm' ? 'bg-blue-600 text-white' : 'text-gray-700'"
+                aria-label="Perkecil ukuran teks"
+              >
+                A-
+              </button>
+              <button
+                @click="setFontSize('text-base', 'Ukuran teks normal')"
+                class="flex-1 py-2.5 font-bold text-sm border-x border-gray-200 border-hc hover:bg-gray-200 transition"
+                :class="fontSizeClass === 'text-base' ? 'bg-blue-600 text-white' : 'text-gray-700'"
+                aria-label="Ukuran teks normal"
+              >
+                A
+              </button>
+              <button
+                @click="setFontSize('text-lg', 'Ukuran teks diperbesar')"
+                class="flex-1 py-2.5 font-bold text-base hover:bg-gray-200 transition"
+                :class="fontSizeClass === 'text-lg' ? 'bg-blue-600 text-white' : 'text-gray-700'"
+                aria-label="Perbesar ukuran teks"
+              >
+                A+
+              </button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- ================= MAIN CONTENT ================= -->
+      <main class="grow">
+        <!-- 1. HERO SECTION (SIMPLE LIGHT UI + KONTEN & GAMBAR SIPADI) -->
+        <section id="berita" class="relative pt-12 pb-16 md:pt-20 md:pb-24">
+          <div class="mx-auto max-w-6xl px-4 sm:px-6">
+            <!-- Top Centered Headline Block (Simple Light Style) -->
+            <div class="mx-auto max-w-3xl text-center pb-12">
+              <div
+                class="mb-5 inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-blue-700 shadow-2xs border-hc"
+              >
+                <span
+                  class="flex h-2 w-2 rounded-full bg-blue-600 animate-pulse"
+                ></span>
+                <span>Dinas Tenaga Kerja Kabupaten Malang</span>
+              </div>
+
+              <h1
+                class="mb-5 text-3xl font-extrabold tracking-tight text-gray-900 sm:text-5xl leading-tight"
+              >
+                Pekerja Kompeten & Inklusif
+                <span class="text-blue-600">
+                  Kunci Pertumbuhan Ekonomi
+                </span>
+              </h1>
+
+              <p class="mb-8 text-base sm:text-lg text-gray-600 leading-relaxed">
+                Disnaker Kabupaten Malang menegaskan bahwa kesetaraan hak kerja
+                bagi seluruh lapisan masyarakat, termasuk penyandang
+                disabilitas, menjadi pilar utama pembangunan daerah yang
+                berkelanjutan.
+              </p>
+
+              <!-- Simplified Scroll CTA (UX SIPADI) -->
+              <div class="flex flex-wrap items-center justify-center gap-4">
+                <a
+                  href="#portals"
+                  class="inline-flex items-center justify-center rounded-xl bg-blue-600 px-7 py-3.5 text-sm font-semibold text-white shadow-md shadow-blue-600/20 transition hover:bg-blue-700 border-hc"
+                >
+                  Mulai Eksplorasi Portal
+                  <i class="fa-solid fa-arrow-down ml-2 text-xs"></i>
+                </a>
+                <a
+                  href="#layanan"
+                  class="inline-flex items-center justify-center rounded-xl border border-gray-200 bg-white px-6 py-3.5 text-sm font-semibold text-gray-800 shadow-2xs transition hover:bg-gray-100 border-hc"
+                >
+                  Pelajari Layanan
+                </a>
+              </div>
+            </div>
+
+            <!-- Hero Visual Card (Solid Surface Frame + Foto SIPADI) -->
+            <div class="mx-auto max-w-5xl">
+              <div
+                class="relative overflow-hidden rounded-3xl border border-gray-200 bg-white p-2.5 shadow-xl shadow-gray-200/60"
+              >
+                <div class="relative overflow-hidden rounded-2xl">
+                  <img
+                    src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=1200&q=80"
+                    alt="Tenaga Kerja Inklusif Kabupaten Malang"
+                    class="w-full h-72 sm:h-96 object-cover"
+                  />
+                  <div
+                    class="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 flex flex-wrap items-center justify-between gap-3 text-white hc-overlay"
+                  >
+                    <div
+                      class="rounded-xl bg-gray-900 px-4 py-3 border border-gray-800 shadow-lg"
+                    >
+                      <p class="text-xs font-semibold text-blue-400">
+                        Mandat UU No. 8 Tahun 2016
+                      </p>
+                      <p class="text-sm font-bold text-white">
+                        Kesempatan Kerja Setara & Akomodasi Layak
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. GATEWAY PORTALS (UX ROUTING SIPADI + DARK CARD UI SIMPLE LIGHT) -->
+        <section
+          id="portals"
+          class="py-16 md:py-20 bg-gray-900 text-white scroll-mt-20 relative"
+        >
+          <div class="mx-auto max-w-6xl px-4 sm:px-6 relative z-10">
+            <div class="mx-auto max-w-2xl text-center mb-12">
+              <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight">
+                Pilih Gerbang Akses Portal
+              </h2>
+              <p class="mt-3 text-sm sm:text-base text-gray-400">
+                Masuk sesuai peran Anda untuk mengakses ekosistem ketenagakerjaan
+                inklusif Kabupaten Malang.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+              <!-- Portal Karir & Rekrutmen -->
+              <div
+                class="rounded-3xl border border-gray-800 bg-gray-800 p-8 shadow-xl flex flex-col justify-between transition hover:border-blue-500 relative overflow-hidden"
+              >
+                <div class="space-y-4">
+                  <div class="flex items-center justify-between">
+                    <span
+                      class="inline-flex items-center rounded-lg bg-blue-950 border border-blue-800 px-3 py-1 text-xs font-semibold text-blue-300"
+                    >
+                      Akses Publik & Swasta
+                    </span>
+                    <div
+                      class="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-950 text-blue-400 text-xl border border-blue-900"
+                    >
+                      <i class="fa-solid fa-users-viewfinder"></i>
+                    </div>
+                  </div>
+                  <h3 class="text-2xl font-extrabold text-white">
+                    Portal Karir & Rekrutmen
+                  </h3>
+                  <p class="text-sm text-gray-300 leading-relaxed">
+                    Platform khusus pencari kerja disabilitas untuk mencari
+                    peluang karir dan HRD perusahaan dalam mengelola rekrutmen
+                    inklusif.
+                  </p>
+                </div>
+
+                <div class="pt-8">
+                  <a
+                    href="Sipadi.html#login"
+                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-gray-900 shadow-md transition hover:bg-gray-100 border-hc"
+                  >
+                    <i class="fa-solid fa-briefcase text-blue-600"></i> Masuk
+                    Portal Karir
+                  </a>
+                </div>
+              </div>
+
+              <!-- Portal Pengawasan Disnaker -->
+              <div
+                class="rounded-3xl border border-gray-800 bg-gray-800 p-8 shadow-xl flex flex-col justify-between transition hover:border-amber-400 relative overflow-hidden"
+              >
+                <div class="space-y-4">
+                  <div class="flex items-center justify-between">
+                    <span
+                      class="inline-flex items-center rounded-lg bg-amber-950 border border-amber-800 px-3 py-1 text-xs font-semibold text-amber-300"
+                    >
+                      Akses Internal Disnaker
+                    </span>
+                    <div
+                      class="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-950 text-amber-300 text-xl border border-amber-900"
+                    >
+                      <i class="fa-solid fa-user-tie"></i>
+                    </div>
+                  </div>
+                  <h3 class="text-2xl font-extrabold text-white">
+                    Portal Pengawasan
+                  </h3>
+                  <p class="text-sm text-gray-300 leading-relaxed">
+                    Khusus Admin & Pengawas Disnaker dalam memonitoring, audit
+                    kepatuhan kuota UU No. 8/2016, serta moderasi sistem.
+                  </p>
+                </div>
+
+                <div class="pt-8">
+                  <a
+                    href="super.html#login"
+                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-amber-400 px-6 py-3.5 text-sm font-bold text-gray-950 shadow-md transition hover:bg-amber-300 border-hc"
+                  >
+                    <i class="fa-solid fa-shield-halved"></i> Masuk Control
+                    Center
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. LAYANAN UTAMA SIPADI (INTERACTIVE TABS + SOLID CARDS) -->
+        <section id="layanan" class="py-16 md:py-24 scroll-mt-20">
+          <div class="mx-auto max-w-6xl px-4 sm:px-6 space-y-14">
+            <!-- Section Header -->
+            <div class="mx-auto max-w-3xl text-center">
+              <h2
+                class="text-3xl font-extrabold tracking-tight text-gray-900 sm:text-4xl"
+              >
+                Layanan Utama SIPADI
+              </h2>
+              <p class="mt-3 text-base sm:text-lg text-gray-600">
+                Solusi komprehensif ketenagakerjaan berbasis teknologi untuk
+                pencari kerja, perusahaan, dan pengawas.
+              </p>
+            </div>
+
+            <!-- Interactive Tab Explorer (Simple Light Signature UX + Konten 4 Layanan SIPADI) -->
+            <div class="grid items-center gap-8 lg:grid-cols-12">
+              <!-- Left Column: 4 Service Cards as Interactive Tabs -->
+              <div class="lg:col-span-6 space-y-3">
+                <button
+                  v-for="(service, idx) in services"
+                  :key="service.title"
+                  @click="activeService = idx"
+                  :class="[
+                    'w-full rounded-2xl border p-5 text-left transition duration-200 border-hc',
+                    activeService === idx
+                      ? 'border-blue-300 bg-white shadow-lg shadow-gray-200/70'
+                      : 'border-gray-200 bg-gray-100 hover:bg-white'
+                  ]"
+                >
+                  <div class="flex items-start gap-4">
+                    <div
+                      :class="[
+                        'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg transition',
+                        service.iconBg
+                      ]"
+                    >
+                      <i :class="service.icon"></i>
+                    </div>
+                    <div class="flex-1">
+                      <h3 class="font-bold text-base text-gray-900">
+                        {{ service.title }}
+                      </h3>
+                      <p class="mt-1 text-xs sm:text-sm text-gray-600 leading-relaxed">
+                        {{ service.desc }}
+                      </p>
+                    </div>
+                  </div>
+                </button>
+              </div>
+
+              <!-- Right Column: Dynamic Detail Preview Card -->
+              <div class="lg:col-span-6">
+                <div
+                  class="rounded-3xl border border-gray-200 bg-white p-7 sm:p-9 shadow-xl shadow-gray-200/60"
+                >
+                  <div class="mb-5 flex items-center justify-between">
+                    <span
+                      class="inline-flex items-center rounded-lg bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 border-hc"
+                    >
+                      {{ services[activeService].badge }}
+                    </span>
+                    <span class="text-xs font-medium text-gray-400">
+                      Layanan {{ activeService + 1 }} dari 4
+                    </span>
+                  </div>
+
+                  <h4 class="text-xl sm:text-2xl font-extrabold text-gray-900">
+                    {{ services[activeService].detailTitle }}
+                  </h4>
+                  <p class="mt-3 text-sm text-gray-600 leading-relaxed">
+                    {{ services[activeService].detailBody }}
+                  </p>
+
+                  <div
+                    class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-2xl bg-gray-50 p-4 border border-gray-200"
+                  >
+                    <div
+                      v-for="highlight in services[activeService].highlights"
+                      :key="highlight.label"
+                      class="rounded-xl bg-white p-3.5 shadow-2xs border border-gray-200"
+                    >
+                      <div class="text-xs text-gray-500">
+                        {{ highlight.label }}
+                      </div>
+                      <div class="mt-1 text-sm font-extrabold text-gray-900">
+                        {{ highlight.value }}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="mt-6 pt-4 border-t border-gray-100 flex flex-wrap gap-3">
+                    <a
+                      :href="services[activeService].ctaLink"
+                      class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-700 border-hc"
+                    >
+                      {{ services[activeService].ctaText }}
+                      <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- ================= FOOTER (ABOUT US, MODUL & KONTAK SIPADI) ================= -->
+      <footer
+        id="kontak"
+        class="bg-gray-950 text-gray-300 py-14 text-sm border-t border-gray-800 mt-auto"
+      >
+        <div class="max-w-6xl mx-auto px-4 sm:px-6">
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-10 pb-10">
+            <!-- About Us (Tentang Kami) -->
+            <div class="space-y-4 md:col-span-2">
+              <div
+                class="flex items-center gap-2.5 text-white font-extrabold text-lg"
+              >
+                <div
+                  class="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white"
+                >
+                  <i class="fa-solid fa-universal-access text-sm"></i>
+                </div>
+                <span>TENTANG SIPADI (ABOUT US)</span>
+              </div>
+              <p class="text-xs sm:text-sm leading-relaxed text-gray-400">
+                <strong class="text-gray-200">SIPADI</strong> (Sistem
+                Ketenagakerjaan & Pengawasan Inklusif) adalah platform digital
+                terpadu inovasi dari
+                <strong class="text-gray-200"
+                  >Dinas Tenaga Kerja Kabupaten Malang</strong
+                >
+                yang memfasilitasi pencari kerja penyandang disabilitas untuk
+                mendapatkan peluang kerja setara, adil, dan tanpa diskriminasi.
+              </p>
+              <p class="text-xs sm:text-sm leading-relaxed text-gray-400">
+                Melalui SIPADI, kami menghubungkan para pencari kerja
+                disabilitas dengan perusahaan mitra dan memfasilitasi pengawasan
+                kuota kerja disabilitas sesuai mandat UU No. 8 Tahun 2016 secara
+                transparan dan inklusif.
+              </p>
+            </div>
+
+            <!-- Akses Modul Portal -->
+            <div>
+              <h3
+                class="font-bold text-white mb-4 uppercase tracking-wider text-xs"
+              >
+                Akses Modul Portal
+              </h3>
+              <ul class="space-y-3 text-xs sm:text-sm text-gray-400">
+                <li>
+                  <a
+                    href="register.html"
+                    class="hover:text-white transition flex items-center gap-2"
+                  >
+                    <i class="fa-solid fa-angle-right text-blue-500"></i> Daftar
+                    Akun Pelamar
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="Sipadi.html#login"
+                    class="hover:text-white transition flex items-center gap-2"
+                  >
+                    <i class="fa-solid fa-angle-right text-blue-500"></i> Portal
+                    Karir (HRD / Pelamar)
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="super.html#login"
+                    class="hover:text-white transition flex items-center gap-2"
+                  >
+                    <i class="fa-solid fa-angle-right text-blue-500"></i> Portal
+                    Pengawas Disnaker
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            <!-- Hubungi Kami -->
+            <div>
+              <h3
+                class="font-bold text-white mb-4 uppercase tracking-wider text-xs"
+              >
+                Hubungi Kami
+              </h3>
+              <ul class="space-y-3 text-xs sm:text-sm text-gray-400">
+                <li class="flex gap-3">
+                  <i
+                    class="fa-solid fa-location-dot mt-1 text-blue-500 shrink-0"
+                  ></i>
+                  <span class="leading-relaxed">
+                    Jl. Tugu No. 1, Kiduldalem, Kec. Klojen, Kabupaten Malang,
+                    Jawa Timur
+                  </span>
+                </li>
+                <li class="flex items-center gap-3">
+                  <i class="fa-solid fa-envelope text-blue-500 shrink-0"></i>
+                  <span>disnaker@malangkab.go.id</span>
+                </li>
+                <li class="flex items-center gap-3">
+                  <i class="fa-solid fa-phone text-blue-500 shrink-0"></i>
+                  <span>(0341) 123456</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div
+            class="text-center pt-8 border-t border-gray-800 text-xs font-medium text-gray-500"
+          >
+            &copy; 2026 Hak Cipta Dinas Tenaga Kerja Kabupaten Malang. Dilindungi
+            Undang-Undang. WCAG 2.1 Compliant.
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <!-- ================= VUE 3 SCRIPT (UX ACCESSIBILITY & INTERACTION) ================= -->
+    <script>
+      const { createApp, ref, onMounted, onUnmounted } = Vue;
+
+      createApp({
+        setup() {
+          const isHighContrast = ref(false);
+          const isVoiceActive = ref(false);
+          const fontSizeClass = ref("text-base");
+          const ariaAnnouncement = ref("");
+          const isSidebarOpen = ref(false);
+          const activeService = ref(0);
+
+          const services = ref([
+            {
+              title: "Layanan Perusahaan",
+              desc: "Pelaporan kuota tenaga kerja disabilitas & konsultasi penyediaan akomodasi ramah difabel.",
+              icon: "fa-solid fa-building",
+              iconBg: "bg-blue-50 text-blue-600 border border-blue-200",
+              badge: "Mitra Perusahaan",
+              detailTitle: "Pelaporan Kuota & Rekrutmen Inklusif Perusahaan",
+              detailBody:
+                "Perusahaan swasta maupun BUMN/BUMD di Kabupaten Malang dapat mengelola pemenuhan kuota tenaga kerja disabilitas secara transparan, memublikasikan lowongan ramah difabel, serta berkonsultasi terkait penyesuaian fasilitas kerja.",
+              highlights: [
+                { label: "Target Kuota Swasta", value: "Minimal 1%" },
+                { label: "Target Kuota BUMN/D", value: "Minimal 2%" },
+              ],
+              ctaText: "Masuk Portal HRD",
+              ctaLink: "Sipadi.html#login",
+            },
+            {
+              title: "Pencari Kerja Inklusif",
+              desc: "Akses lamaran pekerjaan responsif & pendampingan pembuatan CV oleh Job Coach profesional.",
+              icon: "fa-solid fa-person-walking-with-cane",
+              iconBg: "bg-emerald-50 text-emerald-600 border border-emerald-200",
+              badge: "Pencari Kerja",
+              detailTitle: "Peluang Karir Setara Tanpa Diskriminasi",
+              detailBody:
+                "Pencari kerja penyandang disabilitas dapat menemukan lowongan kerja yang telah terverifikasi aksesibilitasnya, melamar secara daring dengan antarmuka ramah pembaca layar, serta mendapatkan pendampingan dari Job Coach.",
+              highlights: [
+                { label: "Aksesibilitas", value: "WCAG 2.1 AAA" },
+                { label: "Pendampingan", value: "Job Coach Resmi" },
+              ],
+              ctaText: "Daftar Akun Pelamar",
+              ctaLink: "register.html",
+            },
+            {
+              title: "Pengawasan Disnaker",
+              desc: "Audit kepatuhan kuota UU No. 8/2016 secara real-time dan transparan berbasis data.",
+              icon: "fa-solid fa-magnifying-glass-chart",
+              iconBg: "bg-purple-50 text-purple-600 border border-purple-200",
+              badge: "Pengawasan & Audit",
+              detailTitle: "Monitoring Kepatuhan & Moderasi Terpusat",
+              detailBody:
+                "Tim Pengawas Dinas Tenaga Kerja Kabupaten Malang memantau realisasi penyerapan tenaga kerja disabilitas pada setiap perusahaan mitra, memvalidasi lowongan masuk, dan melaksanakan audit kelayakan fasilitas kerja.",
+              highlights: [
+                { label: "Landasan Hukum", value: "UU No. 8/2016" },
+                { label: "Pemantauan", value: "Real-Time Data" },
+              ],
+              ctaText: "Masuk Control Center",
+              ctaLink: "super.html#login",
+            },
+            {
+              title: "Pusat Bantuan & JBI",
+              desc: "Layanan pengaduan, konsultasi kerja, dan penyediaan Juru Bahasa Isyarat (JBI) saat wawancara.",
+              icon: "fa-solid fa-headset",
+              iconBg: "bg-amber-50 text-amber-600 border border-amber-200",
+              badge: "Dukungan Aksesibilitas",
+              detailTitle: "Layanan Pendampingan & Juru Bahasa Isyarat",
+              detailBody:
+                "Kami menyediakan dukungan Juru Bahasa Isyarat (JBI) untuk memperlancar komunikasi pada tahap wawancara kerja, serta saluran konsultasi dan pengaduan resmi bagi pelamar maupun perusahaan.",
+              highlights: [
+                { label: "Dukungan Komunikasi", value: "JBI Tersedia" },
+                { label: "Layanan Konsultasi", value: "Gratis & Resmi" },
+              ],
+              ctaText: "Hubungi Disnaker",
+              ctaLink: "#kontak",
+            },
+          ]);
+
+          let lastHoveredElement = null;
+          let hoverTimer = null;
+
+          const speak = (text) => {
+            if (!isVoiceActive.value || !("speechSynthesis" in window)) return;
+            window.speechSynthesis.cancel();
+            if (!text || text.trim() === "") return;
+            const utterance = new SpeechSynthesisUtterance(text.trim());
+            utterance.lang = "id-ID";
+            utterance.rate = 0.95;
+            window.speechSynthesis.speak(utterance);
+          };
+
+          const setFontSize = (sizeClass, announcement) => {
+            fontSizeClass.value = sizeClass;
+            ariaAnnouncement.value = announcement;
+            speak(announcement);
+          };
+
+          const toggleHighContrast = () => {
+            isHighContrast.value = !isHighContrast.value;
+            document.body.classList.toggle(
+              "high-contrast",
+              isHighContrast.value
+            );
+            ariaAnnouncement.value = isHighContrast.value
+              ? "Mode kontras tinggi diaktifkan"
+              : "Mode kontras tinggi dinonaktifkan";
+            speak(ariaAnnouncement.value);
+          };
+
+          const toggleVoice = () => {
+            isVoiceActive.value = !isVoiceActive.value;
+            lastHoveredElement = null;
+            ariaAnnouncement.value = isVoiceActive.value
+              ? "Voice Reader diaktifkan. Arahkan kursor ke elemen manapun untuk mendengarkan teks."
+              : "Voice Reader dinonaktifkan";
+            speak(ariaAnnouncement.value);
+          };
+
+          const handleGlobalHover = (e) => {
+            if (!isVoiceActive.value) return;
+
+            const target = e.target.closest(
+              "h1, h2, h3, h4, h5, h6, p, label, button, a, span, li, [aria-label]"
+            );
+
+            if (target && target !== lastHoveredElement) {
+              lastHoveredElement = target;
+
+              const label =
+                target.getAttribute("aria-label") ||
+                target.innerText ||
+                target.textContent;
+
+              if (label && label.trim() !== "") {
+                const cleanedText = label
+                  .replace(
+                    /[🔊👁️📢📊➕👥♿🏛️📋⚖️🤝⌨️✅⚠️❌💡📌🏅🔍📑👤👉🏼🎙️📅🏢👨‍🦽📞]/g,
+                    ""
+                  )
+                  .trim();
+
+                if (cleanedText && cleanedText.length < 250) {
+                  clearTimeout(hoverTimer);
+                  hoverTimer = setTimeout(() => {
+                    speak(cleanedText);
+                  }, 150);
+                }
+              }
+            }
+          };
+
+          onMounted(() => {
+            document.addEventListener("mouseover", handleGlobalHover, true);
+          });
+
+          onUnmounted(() => {
+            document.removeEventListener("mouseover", handleGlobalHover, true);
+          });
+
+          return {
+            isHighContrast,
+            isVoiceActive,
+            fontSizeClass,
+            ariaAnnouncement,
+            isSidebarOpen,
+            activeService,
+            services,
+            setFontSize,
+            toggleHighContrast,
+            toggleVoice,
+          };
+        },
+      }).mount("#app");
+    </script>
+  </body>
+</html>
